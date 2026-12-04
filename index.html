@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calendário de Serviços - Tecprag</title>
+<title>Calendário de Serviços</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--bd:#dde3ea;--bd2:#cbd5e0;--mut:#6b7785;--hv:#eef2f7;--tx:#1f2933;--past:#e6ebf1;--hol:#fdeaea;--cxbg:#e5e7eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--bd:#374151;--bd2:#4b5563;--mut:#9ca3af;--hv:#374151;--tx:#e5e7eb;--past:#141b27;--hol:#3a1f23;--cxbg:#374151;color-scheme:dark}}
@@ -50,12 +50,15 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 .ev.cx{background:var(--cxbg)}.cx span{text-decoration:line-through;opacity:.65}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:20}
 .frow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}.frow span{flex:1}.frow input{width:36px;height:28px;padding:0}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50}
+.lbox{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;width:min(340px,92vw)}.lbox input{width:100%;padding:8px;border:1px solid var(--bd2);border-radius:6px;margin-top:6px}
+.ro .xb{display:none}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button></div>
  <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button>
  <span class="sp"></span>
- <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
+ <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
  <input type="file" id="file" accept=".csv" hidden>
  <div class="flt"><b>Filtrar:</b><select id="ffn"></select><select id="fsv"></select><input id="floc" placeholder="Nome do lugar"><input id="fcid" placeholder="Cidade"><input id="fcon" placeholder="Condomínio"><button id="fclr">Limpar</button></div>
 </header>
@@ -84,6 +87,10 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
  <div id="fl"></div><div class="r2" style="margin-top:10px"><input type="text" id="nfn" placeholder="Nome do novo funcionário"><button class="pri" id="afn">Adicionar</button></div>
  <div id="err2" style="color:#d64545;min-height:18px;margin-top:4px"></div><div class="bt"><button id="cfn">Fechar</button></div></dialog>
 <div id="toast"></div>
+<div id="login"><div class="lbox"><h2 style="margin:0 0 10px">Calendário de Serviços</h2>
+ <input type="email" id="lem" placeholder="E-mail" autocomplete="username"><input type="password" id="lpw" placeholder="Senha" autocomplete="current-password">
+ <button class="pri" id="lgo" style="width:100%;margin-top:8px">Entrar</button><div id="lerr" style="color:#d64545;min-height:20px;margin-top:8px;font-size:13px"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ====== CONFIGURAÇÃO ======
 const FC=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#ca8a04','#4f46e5','#0d9488','#7c3aed','#475569'];
@@ -98,21 +105,53 @@ const ds=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),pd=s=>new D
 const TS=ds(new Date()),inR=d=>d.getFullYear()>=Y&&d.getFullYear()<=YE;
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let db={evs:[],conf:{}};try{db=JSON.parse(localStorage.getItem('calserv'))||db}catch(e){}
-let evs=db.evs,conf=db.conf,view='mes',cur=new Date(),editId=null;
+let db={evs:[],conf:{}};
+let ROLE='',canEdit=false,isAdmin=false,evs=db.evs,conf=db.conf,view='mes',cur=new Date(),editId=null;
 const save=()=>{try{localStorage.setItem('calserv',JSON.stringify({evs,conf}))}catch(e){}};
-let DBX=null;const ckid=k=>k.replace('|','_'),er=x=>toast('Erro ao salvar: '+((x&&x.message)||x));
-const putEv=e=>DBX?DBX.collection('servicos').doc(e.id).set(e).catch(er):save();
-const rmEv=id=>{if(!DBX)return save();DBX.collection('servicos').doc(id).delete().catch(er);Object.keys(conf).filter(k=>k.startsWith(id+'|')).forEach(k=>DBX.collection('checks').doc(ckid(k)).delete().catch(er))};
-const stp=(k,v)=>{v==null?delete conf[k]:conf[k]=v;if(!DBX){save();return}const r=DBX.collection('checks').doc(ckid(k));(v==null?r.delete():r.set({k,v})).catch(er)};
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
+const SBU='https://wcpmhhrafdpeshnnwgai.supabase.co',SBK='sb_publishable_QqGcQ4wyIvaKhSbbh_ojUg_J5K2Lv0r';
+const SB=supabase.createClient(SBU,SBK);
+const ckid=k=>k.replace('|','_'),er=x=>toast('Erro: '+((x&&x.message)||x));
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
+const chk=r=>{if(r&&r.error){er(r.error);loadAll().catch(er)}};
+const putEv=e=>SB.from('servicos').upsert({id:e.id,data:e}).then(chk);
+const rmEv=id=>{SB.from('servicos').delete().eq('id',id).then(chk);SB.from('checks').delete().like('k',id+'|%').then(chk)};
+const stp=(k,v)=>{v==null?delete conf[k]:conf[k]=v;(v==null?SB.from('checks').delete().eq('id',ckid(k)):SB.from('checks').upsert({id:ckid(k),k,v:v==1?'ok':'x'})).then(chk)};
+async function all(t,c){let o=[],i=0;for(;;){const r=await SB.from(t).select(c).range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)return o;i+=1000}}
+async function loadAll(){
+ const [a,b,c]=await Promise.all([all('servicos','data'),all('checks','k,v'),all('config','k,list')]);
+ evs=a.map(r=>r.data);conf={};b.forEach(r=>conf[r.k]=r.v=='x'?'x':1);
+ const f=c.find(r=>r.k=='funcionarios');if(f&&f.list)FN=f.list;
+ buildFn();R();
+}
+let rt;const reload=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(er),400)};
+function subscribe(){let ch=SB.channel('cal');['servicos','checks','config'].forEach(t=>{ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},reload)});ch.subscribe()}
+function showLogin(m){$('#login').style.display='flex';$('#lerr').textContent=m||''}
+function applyRole(email){canEdit=ROLE=='contribuidor'||ROLE=='admin';isAdmin=ROLE=='admin';
+ document.body.classList.toggle('ro',!canEdit);
+ $('#novo').style.display=$('#imp').style.display=canEdit?'':'none';$('#bfn').style.display=isAdmin?'':'none';
+ $('#who').textContent=email+' · '+({visualizador:'visualizador',contribuidor:'contribuidor',admin:'administrador'}[ROLE]||'')}
+let booted=false;
+async function boot(){
+ const {data:{session}}=await SB.auth.getSession();
+ if(!session){showLogin();return}
+ const {data,error}=await SB.from('perfis').select('papel').eq('id',session.user.id).maybeSingle();
+ if(error){showLogin('Erro ao verificar acesso: '+error.message);return}
+ ROLE=data?data.papel:'pendente';
+ if(ROLE=='pendente'){showLogin('Seu acesso ainda não foi liberado. Fale com a administração.');return}
+ $('#login').style.display='none';applyRole(session.user.email);
+ try{await loadAll()}catch(e){er(e)}
+ if(!booted){booted=true;subscribe()}setTimeout(go,50);
+}
+$('#lgo').onclick=async()=>{
+ $('#lerr').textContent='Entrando…';
+ const {error}=await SB.auth.signInWithPassword({email:$('#lem').value.trim(),password:$('#lpw').value});
+ if(error){$('#lerr').textContent='E-mail ou senha incorretos.';return}
+ boot();
+};
+$('#lpw').onkeydown=e=>{if(e.key=='Enter')$('#lgo').click()};
+$('#sair').onclick=async()=>{await SB.auth.signOut();location.reload()};
 const nid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-(async()=>{try{const c=window.claude&&await claude.use('db');if(!c)return;DBX=c;let t=setTimeout(()=>{},0);
- DBX.collection('servicos').onSnapshot(sn=>{evs=sn.docs.map(d=>d.data());R()},er);
- DBX.collection('checks').onSnapshot(sn=>{conf={};sn.docs.forEach(d=>conf[d.data().k]=d.data().v||1);R()},er);
- DBX.collection('config').onSnapshot(sn=>{const d=sn.docs.map(x=>x.data()).find(x=>x.k=='funcionarios');if(d&&d.list)FN=d.list;buildFn();R()},er);
- // migra dados locais antigos, se a base estiver vazia
-}catch(e){}})();
+
 
 const nm=(d,dim,n)=>n=='u'?d.getDate()+7>dim:Math.ceil(d.getDate()/7)==+n;
 function occ(e,s){
@@ -140,7 +179,7 @@ function evHtml(s){
  const dots=a=>a.map(n=>`<i class="dt" style="background:${fc(n)}" title="${esc(n)}"></i>`).join('');
  const tip=e=>esc([e.hi+'–'+e.hf,e.local,e.sv,e.fn.join(', '),e.end,e.cond,e.cid,e.obs].filter(Boolean).join(' | '));
  const row=(e,full)=>{const st=conf[e.id+'|'+s],x=st=='x',ok=st===1;
-  return `<div class="ev ${x?'cx':ok?'ok':'no'}" data-id="${e.id}" data-d="${s}" title="${tip(e)}"><input type="checkbox" ${ok?'checked':''} ${x?'disabled':''}><span>${full?`${e.hi}–${e.hf} ${esc(e.local)} · ${esc(e.sv)} · ${dots(e.fn)}${esc(e.fn.join(', '))}`:esc(e.sv)}</span><button class="xb" title="${x?'Reativar':'Cancelar serviço'}">${x?'↺':'✕'}</button></div>`};
+  return `<div class="ev ${x?'cx':ok?'ok':'no'}" data-id="${e.id}" data-d="${s}" title="${tip(e)}"><input type="checkbox" ${ok?'checked':''} ${x||!canEdit?'disabled':''}><span>${full?`${e.hi}–${e.hf} ${esc(e.local)} · ${esc(e.sv)} · ${dots(e.fn)}${esc(e.fn.join(', '))}`:esc(e.sv)}</span><button class="xb" title="${x?'Reativar':'Cancelar serviço'}">${x?'↺':'✕'}</button></div>`};
  return O.map(k=>{const g=G[k],e0=g[0],c=PAL[T.indexOf(key(e0))%PAL.length];
   return g.length==1?`<div class="blk" style="border-left-color:${c}">${row(e0,1)}</div>`:`<div class="blk" style="border-left-color:${c}"><div class="gh">${e0.hi}–${e0.hf} ${esc(e0.local)} · ${dots(e0.fn)}${esc(e0.fn.join(', '))}</div>${g.map(e=>row(e,0)).join('')}</div>`}).join('');
 }
@@ -186,13 +225,13 @@ $('#pv').onclick=()=>nav(-1);$('#nx').onclick=()=>nav(1);$('#hj').onclick=()=>{c
 $('#cal').onclick=e=>{
  if(e.target.type=='checkbox')return;
  const xb=e.target.closest('.xb');
- if(xb){const ev=xb.closest('.ev'),k=ev.dataset.id+'|'+ev.dataset.d;stp(k,conf[k]=='x'?null:'x');R();return}
+ if(xb){if(!canEdit)return;const ev=xb.closest('.ev'),k=ev.dataset.id+'|'+ev.dataset.d;stp(k,conf[k]=='x'?null:'x');R();return}
  const ev=e.target.closest('.ev');if(ev)return openM(ev.dataset.id,ev.dataset.d);
  if(e.target.closest('.blk'))return;
- const d=e.target.closest('[data-d]');if(d&&!d.classList.contains('out'))openM(null,d.dataset.d);
+ const d=e.target.closest('[data-d]');if(canEdit&&d&&!d.classList.contains('out'))openM(null,d.dataset.d);
 };
 $('#cal').onchange=e=>{
- if(e.target.type!='checkbox')return;
+ if(e.target.type!='checkbox'||!canEdit)return;
  const ev=e.target.closest('.ev');stp(ev.dataset.id+'|'+ev.dataset.d,e.target.checked?1:null);R();
 };
 
@@ -219,7 +258,7 @@ function openM(id,d){
  $('#fn').innerHTML=[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('');rstDel();
  document.querySelectorAll('#svs input').forEach(c=>c.checked=c.value==e.sv);
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
- $('#err').textContent='';$('#del').style.display=id?'':'none';tog();$('#obs').oninput();$('#dlg').showModal();
+ $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
 }
 $('#novo').onclick=()=>openM(null,ds(new Date()));$('#can').onclick=()=>$('#dlg').close();
 function rstDel(){const b=$('#del');b.dataset.c='';b.textContent='Excluir';b.style.background='';b.style.color='#d64545'}
@@ -284,7 +323,7 @@ $('#sd').value=ds(new Date());$('#sd').onchange=side;
 $('#fclr').onclick=()=>{['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).value='');R()};
 
 // ====== Funcionários (administração) ======
-function saveFN(){if(DBX)DBX.collection('config').doc('funcionarios').set({k:'funcionarios',list:FN}).catch(er);else try{localStorage.setItem('calfn',JSON.stringify(FN))}catch(e){}}
+async function saveFN(){chk(await SB.from('config').upsert({k:'funcionarios',list:FN}))}
 function buildFn(){const v=$('#ffn').value;
  $('#ffn').innerHTML='<option value="">Todos os funcionários</option>'+FN.map(x=>`<option>${esc(x.n)}</option>`).join('');$('#ffn').value=FN.some(x=>x.n==v)?v:'';
  $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}"><span>${esc(x.n)}</span><button data-r="${i}">Remover</button></div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
@@ -297,5 +336,5 @@ $('#fl').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;
  FN.splice(+b.dataset.r,1);saveFN();buildFn();R()};
 $('#fl').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;FN[+i].c=e.target.value;saveFN();R()};
 buildFn();
-R();setTimeout(go,50);
+boot();
 </script></body></html>
