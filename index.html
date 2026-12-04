@@ -145,7 +145,7 @@ async function boot(){
 $('#lgo').onclick=async()=>{
  $('#lerr').textContent='Entrando…';
  const {error}=await SB.auth.signInWithPassword({email:$('#lem').value.trim(),password:$('#lpw').value});
- if(error){$('#lerr').textContent='E-mail ou senha incorretos.';return}
+ if(error){const m=error.message||'';$('#lerr').textContent=/Invalid login/i.test(m)?'E-mail ou senha incorretos. Confira se o usuário foi criado em Authentication → Users no Supabase.':/not confirmed/i.test(m)?'E-mail ainda não confirmado. No Supabase, abra o usuário e confirme o e-mail (ou recrie marcando Auto Confirm User).':'Erro: '+m;return}
  boot();
 };
 $('#lpw').onkeydown=e=>{if(e.key=='Enter')$('#lgo').click()};
