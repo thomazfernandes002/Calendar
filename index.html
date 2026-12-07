@@ -341,9 +341,9 @@ function openM0(id,d){
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
  $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
 }
-let ORIG=null,EDATE='';
+let ORIG=null,EDATE='',GRUPO_EDIT=[];
 function openM(id,d){
- openM0(id,d);ORIG=id?evs.find(x=>x.id==id):null;EDATE=d;
+ openM0(id,d);ORIG=id?evs.find(x=>x.id==id):null;GRUPO_EDIT=ORIG?evs.filter(x=>sameServiceGroup(x,ORIG)):[];EDATE=d;
  $('#scopebox').style.display=ORIG&&ORIG.per!='unico'?'':'none';
  document.querySelector('input[name=scope][value=all]').checked=true;
  $('#sdt').textContent=d.split('-').reverse().join('/');$('#per').disabled=!canEdit;
@@ -382,12 +382,15 @@ $('#sav').onclick=()=>{
  const cf=confl(one?{...e,id:'novo'}:e);if(one)ORIG.ex=bak;
  if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}
  if(one){
-  const k=ORIG.id+'|'+EDATE;if(conf[k]!=null)stp(k,null);
-  ORIG.ex=[...(bak||[]),EDATE];putEv(ORIG);
+  GRUPO_EDIT.forEach(base=>{const k=base.id+'|'+EDATE;if(conf[k]!=null)stp(k,null);base.ex=[...(base.ex||[]),EDATE];putEv(base)});
   svs.forEach(v=>{const x={...e,sv:v,id:nid(),per:'unico',wd:'',nth:'',q:[],fim:e.ini,ex:[]};evs.push(x);putEv(x)});
  }else{
-  e.ex=(ORIG&&ORIG.id==e.id&&ORIG.ex)||[];
-  svs.forEach((v,i)=>{const x={...e,sv:v,id:i?nid():e.id,ex:i?[]:e.ex},j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x)});
+  const antigos=GRUPO_EDIT.length?GRUPO_EDIT:(ORIG?[ORIG]:[]);
+  svs.forEach((v,i)=>{
+   const base=antigos[i],x={...e,sv:v,id:base?base.id:(i? nid():e.id),ex:base?(base.ex||[]):(e.ex||[])};
+   const j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x);
+  });
+  antigos.slice(svs.length).forEach(base=>{evs=evs.filter(x=>x.id!=base.id);rmEv(base.id);Object.keys(conf).filter(k=>k.startsWith(base.id+'|')).forEach(k=>delete conf[k])});
  }
  $('#dlg').close();R();
 };
