@@ -93,7 +93,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <div class="bt"><button id="del" style="color:#d64545">Excluir</button><span class="sp"></span><button id="can">Cancelar</button><button class="pri" id="sav">Salvar</button></div>
 </dialog>
 
-<dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Qualquer colaborador pode adicionar funcionários. Só o administrador remove ou troca cores. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
+<dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Contribuidores e administradores podem adicionar, remover e alterar as cores dos funcionários. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
  <div id="fl"></div><div class="r2" style="margin-top:10px"><input type="text" id="nfn" placeholder="Nome do novo funcionário"><button class="pri" id="afn">Adicionar</button></div>
  <div id="err2" style="color:#d64545;min-height:18px;margin-top:4px"></div><div class="bt"><button id="cfn">Fechar</button></div></dialog>
 <dialog id="dpw"><h3 style="margin:0 0 6px">Alterar senha</h3>
@@ -419,7 +419,7 @@ $('#fclr').onclick=()=>{['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).v
 // ====== Funcionários (administração) ======
 function buildFn(){const v=$('#ffn').value;
  $('#ffn').innerHTML='<option value="">Todos os funcionários</option>'+FN.map(x=>`<option>${esc(x.n)}</option>`).join('');$('#ffn').value=FN.some(x=>x.n==v)?v:'';
- $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}" ${isAdmin?'':'disabled'}><span>${esc(x.n)}</span>${isAdmin?`<button data-r="${i}">Remover</button>`:''}</div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
+ $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}" ${canEdit?'':'disabled'}><span>${esc(x.n)}</span>${canEdit?`<button data-r="${i}">Remover</button>`:''}</div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
 $('#bfn').onclick=()=>{buildFn();$('#dfn').showModal()};$('#cfn').onclick=()=>$('#dfn').close();
 $('#afn').onclick=()=>{const n=$('#nfn').value.trim();if(!n)return;
  if(FN.some(x=>x.n.toLowerCase()==n.toLowerCase())){$('#err2').textContent='Já existe um funcionário com esse nome.';return}
