@@ -63,7 +63,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  .team-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-top:8px}.teamtable{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.teamtable th,.teamtable td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left}.teamtable th{background:var(--hv);font-size:12px;white-space:nowrap}.teamtable td:not(:first-child){font-variant-numeric:tabular-nums}.teamtable tr:last-child td{border-bottom:0}.teamtable .over{color:#d64545;font-weight:700}.teamnote{font-size:12px;color:var(--mut);margin:8px 2px}.teamname{font-weight:600;white-space:nowrap}</style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
- <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button><span id="weather" class="weather" title="Condições atuais fornecidas pelo AccuWeather">☁ Campinas-SP · clima carregando…</span>
+ <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button><span id="weather" class="weather" title="Condições atuais fornecidas pelo WeatherAPI">☁ Campinas-SP · clima carregando…</span>
  <span class="sp"></span>
  <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="bpw">🔑 Alterar senha</button><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
  <input type="file" id="file" accept=".csv" hidden>
@@ -480,11 +480,11 @@ async function atualizarClima(){
   if(!data||data.error)throw new Error(data?.error||'Sem dados meteorológicos');
   const nome=(data.city||city)+(data.region?' - '+data.region:'');
   const temp=data.temperature==null?'—':Math.round(data.temperature)+'°'+(data.unit||'C');
-  el.innerHTML='🌤 <b>'+esc(temp)+'</b> '+esc(data.text||'')+' <small>· '+esc(nome)+' · AccuWeather</small>';
-  el.title='Condição atual'+(data.observedAt?' · '+data.observedAt:'')+' · AccuWeather';
+  el.innerHTML='🌤 <b>'+esc(temp)+'</b> '+esc(data.text||'')+' <small>· '+esc(nome)+' · WeatherAPI</small>';
+  el.title='Condição atual'+(data.observedAt?' · '+data.observedAt:'')+' · WeatherAPI';
  }catch(e){
   el.textContent='☁ '+city+' · clima indisponível';
-  el.title='Verifique a Edge Function weather e a chave ACCUWEATHER_API_KEY no Supabase. '+(e.message||'');
+  el.title='Verifique a Edge Function weather e a chave WEATHERAPI_KEY no Supabase. '+(e.message||'');
  }
 }
 let weatherTimer;
