@@ -267,7 +267,9 @@ $('#cal').onclick=e=>{
 };
 $('#cal').onchange=e=>{
  if(e.target.type!='checkbox'||!canEdit)return;
- const ev=e.target.closest('.ev');stp(ev.dataset.id+'|'+ev.dataset.d,e.target.checked?1:null);R();
+ const ev=e.target.closest('.ev');
+ if(e.target.checked){const item=evs.find(x=>x.id==ev.dataset.id);if(item&&!item.fn.length){e.target.checked=false;toast('Não é possível confirmar: aloque ao menos um funcionário ao serviço.');return}}
+ stp(ev.dataset.id+'|'+ev.dataset.d,e.target.checked?1:null);R();
 };
 
 // ====== Caixa de cadastro ======
@@ -395,16 +397,16 @@ function alertas(){
  for(let k=-1;k<=1;k++){
   const s=ds(add(new Date(n.getFullYear(),n.getMonth(),n.getDate()),k)),G={};
   evs.forEach(e=>{
-   if(!occ(e,s))return;const st=conf[e.id+'|'+s];if(st==='x'||st===1)return;
+   if(!occ(e,s))return;const st=conf[e.id+'|'+s],semFuncionario=!e.fn.length;if(st==='x'||(st===1&&!semFuncionario))return;
    const ini=new Date(s+'T'+e.hi+':00'),h=(ini-n)/36e5;if(h>24||h<-24)return;
    const key=e.local+'|'+e.hi+'|'+e.hf+'|'+e.fn.slice().sort().join();
-   (G[key]=G[key]||{e,s,ini,h,sv:[]}).sv.push(e.sv)});
+   const item=G[key]=G[key]||{e,s,ini,h,sv:[],semFuncionario:false};item.sv.push(e.sv);item.semFuncionario=item.semFuncionario||semFuncionario});
   Object.values(G).forEach(x=>L.push(x));
  }
  L.sort((a,b)=>a.ini-b.ini);
  $('#al').innerHTML=L.length?`<table class="at"><thead><tr><th>Quando</th><th>Serviço</th><th>Prazo</th></tr></thead><tbody>${L.map(x=>{
   const m=Math.round(x.h*60),pz=m<0?'Já iniciou':'em '+Math.floor(m/60)+'h'+p(m%60);
-  return `<tr class="${m<0?'late':''}" data-id="${x.e.id}" data-d="${x.s}"><td>${x.s.slice(8)}/${x.s.slice(5,7)}<br>${x.e.hi}</td><td><b>${esc(x.e.local)}</b><br>${esc(x.sv.join(', '))}<br><span class="mut">${esc(x.e.fn.join(', '))}</span></td><td>${pz}</td></tr>`}).join('')}</tbody></table>`:'<div class="mut" style="font-size:12px;margin-top:4px">Nenhum serviço pendente de confirmação nas próximas 24h.</div>';
+  return `<tr class="${m<0?'late':''}" data-id="${x.e.id}" data-d="${x.s}"><td>${x.s.slice(8)}/${x.s.slice(5,7)}<br>${x.e.hi}</td><td><b>${esc(x.e.local)}</b><br>${esc(x.sv.join(', '))}<br><span class="mut">${x.semFuncionario?'⚠ Nenhum funcionário alocado':esc(x.e.fn.join(', '))}</span></td><td>${x.semFuncionario?'<b style="color:#d64545">Alocar funcionário</b><br>':''}${pz}</td></tr>`}).join('')}</tbody></table>`:'<div class="mut" style="font-size:12px;margin-top:4px">Nenhum serviço pendente de confirmação nas próximas 24h.</div>';
 }
 function side(){
  const s=$('#sd').value;if(!s)return;const a=mn(WS),z=mn(WE),n=new Date(),agora=n.getHours()*60+n.getMinutes();
