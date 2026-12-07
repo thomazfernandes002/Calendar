@@ -11,7 +11,7 @@ dialog{background:var(--card);color:var(--tx);max-height:92vh;overflow:auto}
 .chk label,.wks label{display:inline-flex!important;gap:4px;align-items:center;margin:0 10px 3px 0!important;font-size:13px!important;color:var(--tx)!important}
 .flt{display:flex;flex-wrap:wrap;gap:6px;width:100%;align-items:center}.flt input,.flt select{padding:4px 6px;border:1px solid var(--bd2);border-radius:6px}
 .layout{display:flex;gap:10px;align-items:flex-start;padding:0 12px}#cal{flex:1;min-width:0;padding:10px 0}
-#side{width:290px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
+#side{max-height:calc(100vh - 140px);overflow:auto;width:290px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
 #side input{width:100%;padding:5px;border:1px solid var(--bd2);border-radius:6px;margin:6px 0}#side table{width:100%;border-collapse:collapse;font-size:13px}
 #side td{border-top:1px solid var(--bd);padding:4px 2px;vertical-align:top}#side td:first-child{font-weight:600;padding-right:6px}
 @media(max-width:900px){.layout{flex-direction:column}#side{width:100%;position:static;order:-1}}
@@ -55,6 +55,9 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 .ro .xb{display:none}
 .fb{border-top:1px solid var(--bd);padding:6px 0;font-size:13px}.fb b{display:flex;align-items:center;gap:4px}.fb div{font-size:12px;margin-top:2px}
 .st{font-size:11px;padding:1px 8px;border-radius:10px;margin-left:auto;color:#000}.st.on{background:#f8b4b4}.st.off{background:#a7e3b4}
+.at{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.at th{text-align:left;font-size:11px}
+.at td,.at th{border-top:1px solid var(--bd);padding:3px 2px;vertical-align:top}.at tr[data-id]{cursor:pointer}
+.at td:last-child{font-weight:700;color:var(--red);white-space:nowrap}.at tr.late td{color:var(--red)}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button></div>
@@ -65,7 +68,8 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
  <div class="flt"><b>Filtrar:</b><select id="ffn"></select><select id="fsv"></select><input id="floc" placeholder="Nome do lugar"><input id="fcid" placeholder="Cidade"><input id="fcon" placeholder="Condomínio"><button id="fclr">Limpar</button></div>
 </header>
 <div class="layout"><div id="cal"></div>
-<aside id="side"><b>Horários livres</b><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00</div><div id="sb"></div></aside></div>
+<aside id="side"><b>Horários livres</b><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00</div><div id="sb"></div>
+<div style="margin-top:14px;border-top:2px solid var(--bd);padding-top:8px"><b>⚠ Sem confirmação (24h)</b><div id="al"></div></div></aside></div>
 
 <dialog id="dlg">
  <h3 id="ttl" style="margin:0 0 4px"></h3>
@@ -330,6 +334,22 @@ function confl(e,only){
  }
  return out;
 }
+function alertas(){
+ const n=new Date(),L=[];
+ for(let k=-1;k<=1;k++){
+  const s=ds(add(new Date(n.getFullYear(),n.getMonth(),n.getDate()),k)),G={};
+  evs.forEach(e=>{
+   if(!occ(e,s))return;const st=conf[e.id+'|'+s];if(st==='x'||st===1)return;
+   const ini=new Date(s+'T'+e.hi+':00'),h=(ini-n)/36e5;if(h>24||h<-24)return;
+   const key=e.local+'|'+e.hi+'|'+e.hf+'|'+e.fn.slice().sort().join();
+   (G[key]=G[key]||{e,s,ini,h,sv:[]}).sv.push(e.sv)});
+  Object.values(G).forEach(x=>L.push(x));
+ }
+ L.sort((a,b)=>a.ini-b.ini);
+ $('#al').innerHTML=L.length?`<table class="at"><thead><tr><th>Quando</th><th>Serviço</th><th>Prazo</th></tr></thead><tbody>${L.map(x=>{
+  const m=Math.round(x.h*60),pz=m<0?'Já iniciou':'em '+Math.floor(m/60)+'h'+p(m%60);
+  return `<tr class="${m<0?'late':''}" data-id="${x.e.id}" data-d="${x.s}"><td>${x.s.slice(8)}/${x.s.slice(5,7)}<br>${x.e.hi}</td><td><b>${esc(x.e.local)}</b><br>${esc(x.sv.join(', '))}<br><span class="mut">${esc(x.e.fn.join(', '))}</span></td><td>${pz}</td></tr>`}).join('')}</tbody></table>`:'<div class="mut" style="font-size:12px;margin-top:4px">Nenhum serviço pendente de confirmação nas próximas 24h.</div>';
+}
 function side(){
  const s=$('#sd').value;if(!s)return;const a=mn(WS),z=mn(WE),n=new Date(),agora=n.getHours()*60+n.getMinutes();
  const L=evs.filter(e=>occ(e,s)&&conf[e.id+'|'+s]!='x');
@@ -343,8 +363,9 @@ function side(){
   else st=G.length?`<span class="st on">${G.length} serviço(s)</span>`:`<span class="st off">Sem serviço</span>`;
   const loc=e=>esc(e.local)+(e.cid?' ('+esc(e.cid)+')':'');
   return `<div class="fb"><b><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${st}</b>${G.map(({e,sv})=>`<div>${e.hi}–${e.hf} ${loc(e)} · ${esc(sv.join(', '))}</div>`).join('')}<div class="mut">${fr.length?'Livre: '+fr.map(x=>hm(x[0])+'–'+hm(x[1])).join(', '):'Sem horário livre'}</div></div>`}).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>';
+ alertas();
 }
-$('#sd').value=ds(new Date());setInterval(()=>{if($('#sd').value==TS)side()},60000);$('#sd').onchange=side;
+$('#sd').value=ds(new Date());setInterval(side,60000);$('#al').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)openM(r.dataset.id,r.dataset.d)};$('#sd').onchange=side;
 ['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).oninput=R);
 $('#fclr').onclick=()=>{['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).value='');R()};
 
