@@ -2,16 +2,16 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calendário de Serviços</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--bd:#dde3ea;--bd2:#cbd5e0;--mut:#6b7785;--hv:#eef2f7;--tx:#1f2933;--past:#e6ebf1;--hol:#fdeaea;--cxbg:#e5e7eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--bd:#374151;--bd2:#4b5563;--mut:#9ca3af;--hv:#374151;--tx:#e5e7eb;--past:#141b27;--hol:#3a1f23;--cxbg:#374151;color-scheme:dark}}
+:root{--bg:#f4f6f8;--card:#fff;--bd:#dde3ea;--bd2:#cbd5e0;--mut:#374151;--hv:#eef2f7;--tx:#000;--past:#e6ebf1;--hol:#fdeaea;--cxbg:#e5e7eb;--okbg:#d9f2dd;--nobg:#fbdcdc;--red:#c62828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--bd:#374151;--bd2:#4b5563;--mut:#e5e7eb;--hv:#374151;--tx:#fff;--past:#141b27;--hol:#3a1f23;--cxbg:#374151;--okbg:#14532d;--nobg:#7f1d1d;--red:#ff8a80;color-scheme:dark}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{background:var(--bg)}
-.ev{color:#1f2933}button,input,textarea,select{color:var(--tx);background:var(--card)}.pri,.seg .on{color:#fff!important;background:#2563eb!important}
+.ev{color:var(--tx)}button,input,textarea,select{color:var(--tx);background:var(--card)}.pri,.seg .on{color:#fff!important;background:#2563eb!important}
 dialog{background:var(--card);color:var(--tx);max-height:92vh;overflow:auto}
 .chk label,.wks label{display:inline-flex!important;gap:4px;align-items:center;margin:0 10px 3px 0!important;font-size:13px!important;color:var(--tx)!important}
 .flt{display:flex;flex-wrap:wrap;gap:6px;width:100%;align-items:center}.flt input,.flt select{padding:4px 6px;border:1px solid var(--bd2);border-radius:6px}
 .layout{display:flex;gap:10px;align-items:flex-start;padding:0 12px}#cal{flex:1;min-width:0;padding:10px 0}
-#side{width:250px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
+#side{width:290px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
 #side input{width:100%;padding:5px;border:1px solid var(--bd2);border-radius:6px;margin:6px 0}#side table{width:100%;border-collapse:collapse;font-size:13px}
 #side td{border-top:1px solid var(--bd);padding:4px 2px;vertical-align:top}#side td:first-child{font-weight:600;padding-right:6px}
 @media(max-width:900px){.layout{flex-direction:column}#side{width:100%;position:static;order:-1}}
@@ -33,7 +33,7 @@ button{border:1px solid var(--bd2);background:var(--card);border-radius:6px;padd
 .day.hoje{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}.n{font-size:12px;color:var(--mut)}
 .ev{display:flex;align-items:center;gap:4px;font-size:12px;padding:2px 4px;margin-top:2px;border-radius:4px;border-left:5px solid #888;cursor:pointer;white-space:nowrap;overflow:hidden}
 .ev span{overflow:hidden;text-overflow:ellipsis}.ev input{margin:0;flex:none}
-.ok{background:#d9f2dd}.no{background:#fbdcdc}
+.ok{background:var(--okbg)}.no{background:var(--nobg)}
 .drow{display:flex;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:6px;margin-bottom:3px;scroll-margin-top:140px}
 .dl{width:150px;flex:none;padding:6px 8px;font-weight:600;border-right:1px solid var(--bd)}.dl.hoje{color:#2563eb}
 .de{flex:1;padding:4px;cursor:pointer;min-height:34px}.de .ev{font-size:13px;padding:4px 6px}.mut{color:#9aa5b1}
@@ -42,17 +42,19 @@ dialog label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
 dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog select,dialog textarea{width:100%;padding:6px;border:1px solid var(--bd2);border-radius:6px}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fn label{display:inline-flex;gap:4px;align-items:center;margin-right:12px;color:#1f2933;font-size:14px}
 #err{color:#d64545;min-height:18px;margin-top:6px}.bt{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
-.hol .n{color:#d64545;font-weight:700}.hn{font-size:11px;font-weight:600;color:#d64545}.dl.hl{color:#d64545}
+.hol .n{color:var(--red);font-weight:700}.hn{font-size:11px;font-weight:600;color:var(--red)}.dl.hl{color:var(--red)}
 .blk{border-left:10px solid #888;border-radius:5px;margin-top:3px}.blk .ev{border-left:0;border-radius:0 4px 4px 0;margin-top:0}
 .gh{font-size:12px;font-weight:600;padding:2px 4px;background:rgba(127,127,127,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 4px 0 0}
 .dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;flex:none}
-.xb{border:0;background:none!important;padding:0 3px;cursor:pointer;color:#6b7785;flex:none;margin-left:auto}
+.xb{border:0;background:none!important;padding:0 3px;cursor:pointer;color:var(--tx);flex:none;margin-left:auto}
 .ev.cx{background:var(--cxbg)}.cx span{text-decoration:line-through;opacity:.65}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:20}
 .frow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}.frow span{flex:1}.frow input{width:36px;height:28px;padding:0}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50}
 .lbox{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;width:min(340px,92vw)}.lbox input{width:100%;padding:8px;border:1px solid var(--bd2);border-radius:6px;margin-top:6px}
 .ro .xb{display:none}
+.fb{border-top:1px solid var(--bd);padding:6px 0;font-size:13px}.fb b{display:flex;align-items:center;gap:4px}.fb div{font-size:12px;margin-top:2px}
+.st{font-size:11px;padding:1px 8px;border-radius:10px;margin-left:auto;color:#000}.st.on{background:#f8b4b4}.st.off{background:#a7e3b4}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button></div>
@@ -63,7 +65,7 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
  <div class="flt"><b>Filtrar:</b><select id="ffn"></select><select id="fsv"></select><input id="floc" placeholder="Nome do lugar"><input id="fcid" placeholder="Cidade"><input id="fcon" placeholder="Condomínio"><button id="fclr">Limpar</button></div>
 </header>
 <div class="layout"><div id="cal"></div>
-<aside id="side"><b>Horários livres</b><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00</div><table><tbody id="sb"></tbody></table></aside></div>
+<aside id="side"><b>Horários livres</b><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00</div><div id="sb"></div></aside></div>
 
 <dialog id="dlg">
  <h3 id="ttl" style="margin:0 0 4px"></h3>
@@ -83,7 +85,7 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
  <div class="bt"><button id="del" style="color:#d64545">Excluir</button><span class="sp"></span><button id="can">Cancelar</button><button class="pri" id="sav">Salvar</button></div>
 </dialog>
 
-<dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Uso da parte administrativa. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
+<dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Qualquer colaborador pode adicionar funcionários. Só o administrador remove ou troca cores. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
  <div id="fl"></div><div class="r2" style="margin-top:10px"><input type="text" id="nfn" placeholder="Nome do novo funcionário"><button class="pri" id="afn">Adicionar</button></div>
  <div id="err2" style="color:#d64545;min-height:18px;margin-top:4px"></div><div class="bt"><button id="cfn">Fechar</button></div></dialog>
 <div id="toast"></div>
@@ -118,17 +120,17 @@ const rmEv=id=>{SB.from('servicos').delete().eq('id',id).then(chk);SB.from('chec
 const stp=(k,v)=>{v==null?delete conf[k]:conf[k]=v;(v==null?SB.from('checks').delete().eq('id',ckid(k)):SB.from('checks').upsert({id:ckid(k),k,v:v==1?'ok':'x'})).then(chk)};
 async function all(t,c){let o=[],i=0;for(;;){const r=await SB.from(t).select(c).range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)return o;i+=1000}}
 async function loadAll(){
- const [a,b,c]=await Promise.all([all('servicos','data'),all('checks','k,v'),all('config','k,list')]);
+ const [a,b,c]=await Promise.all([all('servicos','data'),all('checks','k,v'),all('funcionarios','nome,cor').catch(()=>null)]);
  evs=a.map(r=>r.data);conf={};b.forEach(r=>conf[r.k]=r.v=='x'?'x':1);
- const f=c.find(r=>r.k=='funcionarios');if(f&&f.list)FN=f.list;
+ if(c)FN=c.map(r=>({n:r.nome,c:r.cor||'#2563eb'})).sort((x,y)=>x.n.localeCompare(y.n));
  buildFn();R();
 }
 let rt;const reload=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(er),400)};
-function subscribe(){let ch=SB.channel('cal');['servicos','checks','config'].forEach(t=>{ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},reload)});ch.subscribe()}
+function subscribe(){let ch=SB.channel('cal');['servicos','checks','funcionarios'].forEach(t=>{ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},reload)});ch.subscribe()}
 function showLogin(m){$('#login').style.display='flex';$('#lerr').textContent=m||''}
 function applyRole(email){canEdit=ROLE=='contribuidor'||ROLE=='admin';isAdmin=ROLE=='admin';
  document.body.classList.toggle('ro',!canEdit);
- $('#novo').style.display=$('#imp').style.display=canEdit?'':'none';$('#bfn').style.display=isAdmin?'':'none';
+ $('#novo').style.display=$('#imp').style.display=canEdit?'':'none';$('#bfn').style.display=canEdit?'':'none';
  $('#who').textContent=email+' · '+({visualizador:'visualizador',contribuidor:'contribuidor',admin:'administrador'}[ROLE]||'')}
 let booted=false;
 async function boot(){
@@ -225,7 +227,7 @@ $('#pv').onclick=()=>nav(-1);$('#nx').onclick=()=>nav(1);$('#hj').onclick=()=>{c
 $('#cal').onclick=e=>{
  if(e.target.type=='checkbox')return;
  const xb=e.target.closest('.xb');
- if(xb){if(!canEdit)return;const ev=xb.closest('.ev'),k=ev.dataset.id+'|'+ev.dataset.d;stp(k,conf[k]=='x'?null:'x');R();return}
+ if(xb){if(!canEdit)return;const ev=xb.closest('.ev'),k=ev.dataset.id+'|'+ev.dataset.d;if(conf[k]=='x'){const e0=evs.find(x=>x.id==ev.dataset.id),cf=e0?confl(e0,[ev.dataset.d]):[];if(cf.length){toast('Não é possível reativar: '+cf[0]);return}}stp(k,conf[k]=='x'?null:'x');R();return}
  const ev=e.target.closest('.ev');if(ev)return openM(ev.dataset.id,ev.dataset.d);
  if(e.target.closest('.blk'))return;
  const d=e.target.closest('[data-d]');if(canEdit&&d&&!d.classList.contains('out'))openM(null,d.dataset.d);
@@ -280,6 +282,7 @@ $('#sav').onclick=()=>{
  else if(e.per=='quinzenal'&&(!e.q.length||e.q.some(x=>x.wd===''||!x.n.length)))m='Quinzenal: em cada seleção escolha o dia da semana e ao menos uma semana.';
  if(m){$('#err').textContent=m;return}
  if(!rec)e.fim=e.ini;if(e.per!='semanal'&&e.per!='mensal'){e.wd='';e.nth=''}if(e.per!='quinzenal')e.q=[];
+ {const cf=confl(e);if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}}
  svs.forEach((v,i)=>{const x={...e,sv:v,id:i?nid():e.id},j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x)});
  $('#dlg').close();R();
 };
@@ -303,38 +306,59 @@ $('#imp').onclick=()=>$('#file').click();
 $('#file').onchange=async ev=>{
  const f=ev.target.files[0];if(!f)return;const rows=parse(await f.text()).slice(1);ev.target.value='';
  if(!rows.length)return;
+ let pul=0;
  rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})()};
-  const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');stp(e.id+'|'+dt,x=='x'?'x':1)})});
- R();toast('Importação concluída: '+rows.length+' serviço(s).');
+  if(confl(e).length){pul++;return}const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');stp(e.id+'|'+dt,x=='x'?'x':1)})});
+ R();toast('Importação concluída: '+(rows.length-pul)+' serviço(s)'+(pul?'; '+pul+' ignorado(s) por conflito de horário.':'.'));
 };
 
 // ====== Painel: horários livres por funcionário ======
 const WS='08:00',WE='18:00',mn=t=>+t.slice(0,2)*60+ +t.slice(3,5),hm=m=>p(Math.floor(m/60))+':'+p(m%60);
-function side(){
- const s=$('#sd').value;if(!s)return;const L=evs.filter(e=>occ(e,s)),a=mn(WS),z=mn(WE);
- $('#sb').innerHTML=FN.filter(x=>!FL.f||x.n==FL.f).map(x=>x.n).map(f=>{
-  const b=L.filter(e=>e.fn.includes(f)).map(e=>[mn(e.hi),mn(e.hf)]).sort((x,y)=>x[0]-y[0]);let t=a,fr=[];
-  b.forEach(([x,y])=>{if(x>t)fr.push([t,Math.min(x,z)]);t=Math.max(t,y)});if(t<z)fr.push([t,z]);
-  fr=fr.filter(x=>x[1]>x[0]);
-  return `<tr><td><i class="dt" style="background:${fc(f)}"></i>${esc(f)}</td><td>${fr.length?fr.map(x=>hm(x[0])+'–'+hm(x[1])).join('<br>'):'<span class="mut">sem horário livre</span>'}</td></tr>`}).join('');
+function confl(e,only){
+ const out=[],ms=mn(e.hi),me=mn(e.hf);
+ const O=evs.filter(o=>o.id!=e.id&&o.fn.some(f=>e.fn.includes(f))&&mn(o.hi)<me&&ms<mn(o.hf));
+ if(!O.length)return out;
+ let dates=only||[];
+ if(!only){if(e.per=='unico')dates=[e.ini];else for(let d=pd(e.ini);ds(d)<=e.fim&&dates.length<1200;d=add(d,1)){const x=ds(d);if(occ(e,x))dates.push(x)}}
+ const same=o=>o.local.trim().toLowerCase()==e.local.trim().toLowerCase()&&o.hi==e.hi&&o.hf==e.hf;
+ for(const x of dates)for(const o of O){
+  if(!occ(o,x)||conf[o.id+'|'+x]=='x'||same(o))continue;
+  const w=o.fn.filter(f=>e.fn.includes(f));
+  out.push(w.join(', ')+(w.length>1?' já estão':' já está')+' em serviço em '+o.local+(o.cid?' ('+o.cid+')':'')+(o.end?', '+o.end:'')+' das '+o.hi+' às '+o.hf+' no dia '+x.split('-').reverse().join('/'));
+  if(out.length>=3)return out;
+ }
+ return out;
 }
-$('#sd').value=ds(new Date());$('#sd').onchange=side;
+function side(){
+ const s=$('#sd').value;if(!s)return;const a=mn(WS),z=mn(WE),n=new Date(),agora=n.getHours()*60+n.getMinutes();
+ const L=evs.filter(e=>occ(e,s)&&conf[e.id+'|'+s]!='x');
+ $('#sb').innerHTML=FN.filter(x=>!FL.f||x.n==FL.f).map(x=>x.n).map(f=>{
+  const b=L.filter(e=>e.fn.includes(f)).sort((x,y)=>x.hi.localeCompare(y.hi)),gp={};
+  b.forEach(e=>{const k=e.hi+'|'+e.hf+'|'+e.local;(gp[k]=gp[k]||{e,sv:[]}).sv.push(e.sv)});
+  const G=Object.values(gp);let t=a,fr=[];
+  G.forEach(({e})=>{const x=mn(e.hi),y=mn(e.hf);if(x>t)fr.push([t,Math.min(x,z)]);t=Math.max(t,y)});if(t<z)fr.push([t,z]);fr=fr.filter(x=>x[1]>x[0]);
+  let st;
+  if(s==TS){const c=G.find(({e})=>mn(e.hi)<=agora&&agora<mn(e.hf));st=c?`<span class="st on">Em serviço</span>`:`<span class="st off">Livre agora</span>`}
+  else st=G.length?`<span class="st on">${G.length} serviço(s)</span>`:`<span class="st off">Sem serviço</span>`;
+  const loc=e=>esc(e.local)+(e.cid?' ('+esc(e.cid)+')':'');
+  return `<div class="fb"><b><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${st}</b>${G.map(({e,sv})=>`<div>${e.hi}–${e.hf} ${loc(e)} · ${esc(sv.join(', '))}</div>`).join('')}<div class="mut">${fr.length?'Livre: '+fr.map(x=>hm(x[0])+'–'+hm(x[1])).join(', '):'Sem horário livre'}</div></div>`}).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>';
+}
+$('#sd').value=ds(new Date());setInterval(()=>{if($('#sd').value==TS)side()},60000);$('#sd').onchange=side;
 ['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).oninput=R);
 $('#fclr').onclick=()=>{['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).value='');R()};
 
 // ====== Funcionários (administração) ======
-async function saveFN(){chk(await SB.from('config').upsert({k:'funcionarios',list:FN}))}
 function buildFn(){const v=$('#ffn').value;
  $('#ffn').innerHTML='<option value="">Todos os funcionários</option>'+FN.map(x=>`<option>${esc(x.n)}</option>`).join('');$('#ffn').value=FN.some(x=>x.n==v)?v:'';
- $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}"><span>${esc(x.n)}</span><button data-r="${i}">Remover</button></div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
+ $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}" ${isAdmin?'':'disabled'}><span>${esc(x.n)}</span>${isAdmin?`<button data-r="${i}">Remover</button>`:''}</div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
 $('#bfn').onclick=()=>{buildFn();$('#dfn').showModal()};$('#cfn').onclick=()=>$('#dfn').close();
 $('#afn').onclick=()=>{const n=$('#nfn').value.trim();if(!n)return;
  if(FN.some(x=>x.n.toLowerCase()==n.toLowerCase())){$('#err2').textContent='Já existe um funcionário com esse nome.';return}
- $('#err2').textContent='';FN.push({n,c:FC[FN.length%FC.length]});$('#nfn').value='';saveFN();buildFn();R()};
+ $('#err2').textContent='';const o={n,c:FC[FN.length%FC.length]};FN.push(o);$('#nfn').value='';SB.from('funcionarios').insert({nome:o.n,cor:o.c}).then(chk);buildFn();R()};
 $('#fl').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;
  if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar?';b.style.cssText='background:#d64545;color:#fff';setTimeout(()=>{b.dataset.c='';b.textContent='Remover';b.style.cssText=''},4000);return}
- FN.splice(+b.dataset.r,1);saveFN();buildFn();R()};
-$('#fl').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;FN[+i].c=e.target.value;saveFN();R()};
+ const gone=FN.splice(+b.dataset.r,1)[0];SB.from('funcionarios').delete().eq('nome',gone.n).then(chk);buildFn();R()};
+$('#fl').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;FN[+i].c=e.target.value;SB.from('funcionarios').update({cor:FN[+i].c}).eq('nome',FN[+i].n).then(chk);R()};
 buildFn();
 boot();
 </script></body></html>
