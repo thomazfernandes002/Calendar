@@ -44,10 +44,10 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 #err{color:#d64545;min-height:18px;margin-top:6px}.bt{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .hol .n{color:var(--red);font-weight:700}.hn{font-size:11px;font-weight:600;color:var(--red)}.dl.hl{color:var(--red)}
 .blk{border-left:10px solid #888;border-radius:5px;margin-top:3px}.blk .ev{border-left:0;border-radius:0 4px 4px 0;margin-top:0}
-.gh{font-size:12px;font-weight:600;padding:2px 4px;background:rgba(127,127,127,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 4px 0 0;display:flex;align-items:center;gap:3px}.gdone{margin-left:auto;display:flex;align-items:center;flex:none}.gcheck{margin:0;cursor:pointer}.ev.done span{text-decoration:line-through;opacity:.65}
+.gh{font-size:12px;font-weight:600;padding:2px 4px;background:rgba(127,127,127,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 4px 0 0;display:flex;align-items:center;gap:3px}.gdone{margin-left:auto;display:flex;align-items:center;flex:none}.gcheck{margin:0;cursor:pointer}
 .dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;flex:none}
 .xb{border:0;background:none!important;padding:0 3px;cursor:pointer;color:var(--tx);flex:none;margin-left:auto}
-.ev.cx{background:var(--cxbg)}.cx span{text-decoration:line-through;opacity:.65}
+.ev.cx{background:#e5e7eb;color:#6b7280}.cx span,.cancelled{text-decoration:line-through;opacity:.7}.ev.ok{background:var(--okbg)}.ev.no{background:var(--nobg)}.rcheck{margin:0 3px 0 0;flex:none}.ev input{cursor:pointer}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:20}
 .frow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}.frow span{flex:1}.frow input{width:36px;height:28px;padding:0}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50}
@@ -213,15 +213,20 @@ function evHtml(s){
  const dup=e=>A.some(o=>o.id!=e.id&&conf[o.id+'|'+s]!='x'&&o.fn.some(f=>(e.fn||[]).includes(f))&&mn(o.hi)<mn(e.hf)&&mn(e.hi)<mn(o.hf)&&!(o.local.trim().toLowerCase()==e.local.trim().toLowerCase()&&o.hi==e.hi&&o.hf==e.hf));
  const dots=a=>a.map(n=>`<i class="dt" style="background:${fc(n)}" title="${esc(n)}"></i>`).join('');
  const tip=e=>esc([e.hi+'–'+e.hf,e.local,e.sv,(e.fn||[]).join(', '),e.end,e.cond,e.cid,e.obs].filter(Boolean).join(' | '));
- const row=e=>{const st=conf[e.id+'|'+s],x=st=='x',ok=st===1;
-  return `<div class="ev ${x?'cx':ok?'ok done':'no'}" data-id="${e.id}" data-d="${s}" title="${dup(e)?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(e)}"><span>${dup(e)?'⚠ ':''}${e.hi}–${e.hf} ${esc(e.local)} · ${esc(e.sv)}</span><button class="xb" title="${x?'Reativar':'Cancelar serviço'}">${x?'↺':'✕'}</button></div>`};
  return [...G.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([k,g])=>{
-  g.sort((a,b)=>a.hi.localeCompare(b.hi)||a.hf.localeCompare(b.hf)||a.local.localeCompare(b.local,'pt-BR'));
-  const nomes=(g[0].fn||[]).slice().sort((a,b)=>a.localeCompare(b,'pt-BR')),ativos=g.filter(e=>conf[e.id+'|'+s]!='x'),ok=ativos.length>0&&ativos.every(e=>conf[e.id+'|'+s]===1);
-  const cores=nomes.length?nomes.map(fc):['#888'],faixa=cores.map((c,i)=>`${c} ${i/cores.length*100}% ${(i+1)/cores.length*100}%`).join(',');
-  const nome=nomes.length?nomes.map(esc).join(' + '):'Sem funcionário atribuído';
-  const ids=ativos.map(e=>e.id).join(',');
-  return `<div class="blk" data-ids="${ids}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" data-d="${s}" ${ok?'checked':''} ${!canEdit||!nomes.length||!ativos.length?'disabled':''} title="Marcar todos os serviços deste grupo como realizados"></label></div>${g.map(row).join('')}</div>`;
+  const slots=new Map();
+  g.forEach(e=>{const key=[e.local.trim().toLowerCase(),e.hi,e.hf].join('|');if(!slots.has(key))slots.set(key,[]);slots.get(key).push(e)});
+  const nomes=(g[0].fn||[]).slice().sort((a,b)=>a.localeCompare(b,'pt-BR')),cores=nomes.length?nomes.map(fc):['#888'],faixa=cores.map((c,i)=>`${c} ${i/cores.length*100}% ${(i+1)/cores.length*100}%`).join(',');
+  const nome=nomes.length?nomes.map(esc).join(' + '):'Sem funcionário atribuído',allIds=[];
+  const linhas=[...slots.values()].sort((a,b)=>a[0].hi.localeCompare(b[0].hi)||a[0].hf.localeCompare(b[0].hf)||a[0].local.localeCompare(b[0].local,'pt-BR')).map(slot=>{
+   slot.sort((a,b)=>String(a.sv).localeCompare(String(b.sv),'pt-BR'));
+   const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
+   const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(e.sv)}</span>`).join(', ');
+   const conflitos=slot.some(dup),id=slot[0].id;
+   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi}–${slot[0].hf} ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+  }).join('');
+  const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
+  return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
  }).join('');
 }
 const cell=(d,m)=>{const s=ds(d),out=!inR(d)||(m!==null&&d.getMonth()!=m),h=HOL[s];
@@ -290,14 +295,16 @@ $('#pv').onclick=()=>nav(-1);$('#nx').onclick=()=>nav(1);$('#hj').onclick=()=>{c
 $('#cal').onclick=e=>{
  if(e.target.type=='checkbox')return;
  const xb=e.target.closest('.xb');
- if(xb){if(!canEdit)return;const ev=xb.closest('.ev'),k=ev.dataset.id+'|'+ev.dataset.d;if(conf[k]=='x'){const e0=evs.find(x=>x.id==ev.dataset.id),cf=e0?confl(e0,[ev.dataset.d]):[];if(cf.length){toast('Não é possível reativar: '+cf[0]);return}}stp(k,conf[k]=='x'?null:'x');R();return}
+ if(xb){if(!canEdit)return;const ev=xb.closest('.ev'),ids=(ev.dataset.allids||ev.dataset.id).split(',').filter(Boolean),data=ev.dataset.d,reativar=ids.every(id=>conf[id+'|'+data]=='x');if(reativar){for(const id of ids){const e0=evs.find(x=>x.id==id),cf=e0?confl(e0,[data]):[];if(cf.length){toast('Não é possível reativar: '+cf[0]);return}}}ids.forEach(id=>stp(id+'|'+data,reativar?null:'x'));R();return}
  const ev=e.target.closest('.ev');if(ev)return openM(ev.dataset.id,ev.dataset.d);
  if(e.target.closest('.blk'))return;
  const d=e.target.closest('[data-d]');if(canEdit&&d&&!d.classList.contains('out'))openM(null,d.dataset.d);
 };
 $('#cal').onchange=e=>{
- if(!e.target.classList.contains('gcheck')||!canEdit)return;
- const box=e.target,blk=box.closest('.blk'),data=box.dataset.d,ids=(blk.dataset.ids||'').split(',').filter(Boolean);
+ if(!e.target.classList.contains('gcheck')&&!e.target.classList.contains('rcheck'))return;
+ if(!canEdit)return;
+ const box=e.target,data=box.closest('.ev')?.dataset.d||box.closest('.blk')?.querySelector('.ev')?.dataset.d;
+ const ids=box.classList.contains('gcheck')?(box.closest('.blk').dataset.ids||'').split(',').filter(Boolean):(box.closest('.ev').dataset.ids||'').split(',').filter(Boolean);
  if(!ids.length){box.checked=false;return}
  ids.forEach(id=>stp(id+'|'+data,box.checked?1:null));R();
 };
