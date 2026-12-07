@@ -88,6 +88,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <div class="rec" id="qbox"><label>Quinzenal — 1ª seleção (dia da semana + semanas)</label><div class="r2"><select id="q1wd"></select><div class="wks" id="q1n"></div></div>
  <label>2ª seleção (opcional)</label><div class="r2"><select id="q2wd"></select><div class="wks" id="q2n"></div></div></div>
  <div class="r2"><div><label id="lini">Data *</label><input type="date" id="ini"></div><div class="rec" id="fimbox"><label>Data de fim *</label><input type="date" id="fim"></div></div>
+ <label>Condição do serviço</label><div class="chk" id="climabox"><label><input type="radio" name="clima" value="Sol"> Sol</label><label><input type="radio" name="clima" value="Chuva"> Chuva</label></div>
  <label>Observação (opcional, ex.: link do Igeo)</label><textarea id="obs" rows="2"></textarea><a id="lk" target="_blank" rel="noopener" hidden>Abrir link</a>
  <div id="dupbox" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:8px"><label>Data para a cópia</label><input type="date" id="dupdate"><button type="button" id="dupgo" class="pri" style="margin-top:6px">Criar cópia</button></div>
  <div id="err"></div>
@@ -111,7 +112,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 // ====== CONFIGURAÇÃO ======
 const FC=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#ca8a04','#4f46e5','#0d9488','#7c3aed','#475569'];
 let FN=[0,1,2].map(i=>({n:'func'+(i+1),c:FC[i]}));try{const l=JSON.parse(localStorage.getItem('calfn'));if(l&&l.length)FN=l}catch(e){}   // lista padrão; a administração edita pelo botão "Funcionários"
-const SERV=['Desinsetização','Desratização','Descupinização','Controle de insetos alados','Limpeza caixa d\'água','Limpeza caixa de gordura','Controle de pombos','Sanitização','Outro'];
+const SERV=['Desinsetização','Desratização','Descupinização','Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos','Controle de insetos alados','Limpeza caixa d\'água','Limpeza caixa de gordura','Controle de pombos','Sanitização','Capina Química','Outro'];
 const PER=[['unico','Único'],['diario','Diário'],['semanal','Semanal'],['quinzenal','Quinzenal'],['mensal','Mensal'],['bimestral','Bimestral'],['trimestral','Trimestral'],['quadrimestral','Quadrimestral'],['semestral','Semestral'],['anual','Anual']];
 const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#008080','#f032e6','#9a6324','#800000','#808000','#000075','#469990'];
 const DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -204,6 +205,7 @@ function occ(e,s){
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
 const HOL={};for(let y=Y;y<=YE;y++){[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([a,n])=>HOL[y+'-'+a]=n);HOL[ds(add(easter(y),-2))]='Sexta-feira Santa'}
 const fc=n=>(FN.find(x=>x.n==n)||{}).c||'#888';
+const siglaServico=v=>{const x=String(v||'');if(x.startsWith('Outro:'))return x.slice(6).trim()||'Outro';return ({'Desinsetização':'DS','Desratização':'DR','Descupinização':'DSCPZ','Descupinização - Solo':'DSCPZ SL','Descupinização - Madeira Seca':'DSCPZ MS','Descupinização - Dutos':'DSCPZ Dutos','Controle de insetos alados':'AR',"Limpeza caixa d\\'água":'CX','Limpeza caixa de gordura':'CG','Controle de pombos':'Pegeon','Sanitização':'SN','Capina Química':'CQ'})[x]||x};
 let FL={};
 const pass=e=>(!FL.f||e.fn.includes(FL.f))&&(!FL.sv||(FL.sv=='Outro'?String(e.sv||'').startsWith('Outro:'):e.sv==FL.sv))&&(!FL.l||e.local.toLowerCase().includes(FL.l))&&(!FL.c||(e.cid||'').toLowerCase().includes(FL.c))&&(!FL.o||(e.cond||'').toLowerCase().includes(FL.o));
 function evHtml(s){
@@ -221,9 +223,9 @@ function evHtml(s){
   const linhas=[...slots.values()].sort((a,b)=>a[0].hi.localeCompare(b[0].hi)||a[0].hf.localeCompare(b[0].hf)||a[0].local.localeCompare(b[0].local,'pt-BR')).map(slot=>{
    slot.sort((a,b)=>String(a.sv).localeCompare(String(b.sv),'pt-BR'));
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
-   const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(e.sv)}</span>`).join(', ');
+   const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi}–${slot[0].hf} ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
   return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
@@ -312,7 +314,7 @@ $('#cal').onchange=e=>{
 // ====== Caixa de cadastro ======
 const opt=a=>a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('');
 const WK=[['1','1ª'],['2','2ª'],['3','3ª'],['4','4ª'],['u','Última']];
-$('#svs').innerHTML=SERV.map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('');
+$('#svs').innerHTML=SERV.filter(x=>!['Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos'].includes(x)).map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')+'<div style="margin-top:5px"><b style="font-size:13px">Descupinização — modalidade</b><div class="chk" style="padding-left:10px">'+['Solo','Madeira Seca','Dutos'].map(x=>`<label><input type="checkbox" value="Descupinização - ${x}">${x}</label>`).join('')+'</div></div>';
 $('#fsv').innerHTML='<option value="">Todos os serviços</option>'+opt(SERV);
 function toggleOutro(){const on=[...document.querySelectorAll('#svs input:checked')].some(c=>c.value=='Outro');$('#outrobox').style.display=on?'':'none';if(!on)$('#outroserv').value=''}
 $('#svs').onchange=toggleOutro;
@@ -329,7 +331,7 @@ function openM0(id,d){
  editId=id;const e=id?evs.find(x=>x.id==id):{local:'',end:'',cid:'',cond:'',fn:[],sv:'',hi:'08:00',hf:'10:00',per:'unico',wd:'',nth:'',ini:d,fim:'',obs:'',q:[]};
  $('#ttl').textContent=id?'Editar serviço':'Novo serviço';
  $('#local').value=e.local;$('#end').value=e.end||'';$('#cid').value=e.cid||'';$('#cond').value=e.cond||'';
- $('#hi').value=e.hi;$('#hf').value=e.hf;$('#per').value=e.per;
+ $('#hi').value=e.hi;$('#hf').value=e.hf;$('#per').value=e.per;document.querySelectorAll('input[name=clima]').forEach(x=>x.checked=x.value==(e.clima||''));
  $('#wd').value=e.wd;$('#nth').value=e.nth;$('#ini').value=e.ini;$('#fim').value=e.per=='unico'?'':e.fim;$('#obs').value=e.obs;
  $('#fn').innerHTML=[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('');rstDel();
  const isOutro=String(e.sv||'').startsWith('Outro:');document.querySelectorAll('#svs input').forEach(c=>c.checked=c.value==(isOutro?'Outro':e.sv));$('#outroserv').value=isOutro?String(e.sv).slice(6).trim():'';toggleOutro();
@@ -359,7 +361,7 @@ $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.
 $('#sav').onclick=()=>{
  const g=i=>$('#'+i).value,fn=[...document.querySelectorAll('#fn input:checked')].map(x=>x.value),svs=[...document.querySelectorAll('#svs input:checked')].map(x=>x.value).map(v=>v=='Outro'?'Outro: '+g('outroserv').trim():v);
  const rd=n=>({wd:g('q'+n+'wd'),n:[...document.querySelectorAll('#q'+n+'n input:checked')].map(x=>x.value)});
- const e={id:editId||nid(),local:g('local').trim(),end:g('end').trim(),cid:g('cid').trim(),cond:g('cond').trim(),fn,sv:svs[0],hi:g('hi'),hf:g('hf'),per:g('per'),wd:g('wd'),nth:g('nth'),ini:g('ini'),fim:g('fim'),obs:g('obs').trim(),q:[rd(1),rd(2)].filter(x=>x.wd!==''||x.n.length)};
+ const e={id:editId||nid(),local:g('local').trim(),end:g('end').trim(),cid:g('cid').trim(),cond:g('cond').trim(),fn,sv:svs[0],hi:g('hi'),hf:g('hf'),clima:document.querySelector('input[name=clima]:checked')?.value||'',per:g('per'),wd:g('wd'),nth:g('nth'),ini:g('ini'),fim:g('fim'),obs:g('obs').trim(),q:[rd(1),rd(2)].filter(x=>x.wd!==''||x.n.length)};
  const rec=e.per!='unico';let m='';
  if(!e.local)m='Informe o nome do lugar.';
  else if(!svs.length)m='Selecione ao menos um serviço.';
