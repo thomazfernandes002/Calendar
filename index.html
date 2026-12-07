@@ -22,6 +22,7 @@ button{border:1px solid var(--bd2);background:var(--card);border-radius:6px;padd
 .pri{background:#2563eb;color:var(--card);border-color:#2563eb}.pri:hover{background:#1d4ed8}
 .seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg .on{background:#2563eb;color:var(--card);border-color:#2563eb}
 #lbl{font-weight:600;min-width:150px;text-align:center}.sp{flex:1}
+.weather{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--bd);border-radius:7px;background:var(--hv);font-size:12px;white-space:nowrap}.weather b{font-size:13px}.weather small{color:var(--mut)}
 #cal{padding:10px 12px;overflow-x:auto}.in{min-width:720px}
 .mt{font-size:18px;font-weight:700;margin:18px 0 6px;scroll-margin-top:140px}
 .wh{font-size:12px;color:var(--mut);margin:8px 0 2px;scroll-margin-top:140px}
@@ -62,7 +63,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  .team-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-top:8px}.teamtable{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.teamtable th,.teamtable td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left}.teamtable th{background:var(--hv);font-size:12px;white-space:nowrap}.teamtable td:not(:first-child){font-variant-numeric:tabular-nums}.teamtable tr:last-child td{border-bottom:0}.teamtable .over{color:#d64545;font-weight:700}.teamnote{font-size:12px;color:var(--mut);margin:8px 2px}.teamname{font-weight:600;white-space:nowrap}</style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
- <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button>
+ <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button><span id="weather" class="weather" title="Condições atuais fornecidas pelo AccuWeather">☁ Campinas-SP · clima carregando…</span>
  <span class="sp"></span>
  <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="bpw">🔑 Alterar senha</button><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
  <input type="file" id="file" accept=".csv" hidden>
@@ -466,6 +467,27 @@ function side(){
 }
 $('#sd').value=ds(new Date());setInterval(side,60000);$('#al').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)openM(r.dataset.id,r.dataset.d)};$('#sd').onchange=side;
 ['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).oninput=R);
+async function atualizarClima(){
+ const el=$('#weather');if(!el)return;
+ const city=$('#fcid').value.trim()||'Campinas-SP';
+ el.innerHTML='☁ '+esc(city)+' · atualizando…';
+ try{
+  const {data,error}=await SB.functions.invoke('weather',{body:{city}});
+  if(error)throw error;
+  if(!data||data.error)throw new Error(data?.error||'Sem dados meteorológicos');
+  const nome=(data.city||city)+(data.region?' - '+data.region:'');
+  const temp=data.temperature==null?'—':Math.round(data.temperature)+'°'+(data.unit||'C');
+  el.innerHTML='🌤 <b>'+esc(temp)+'</b> '+esc(data.text||'')+' <small>· '+esc(nome)+' · AccuWeather</small>';
+  el.title='Condição atual'+(data.observedAt?' · '+data.observedAt:'')+' · AccuWeather';
+ }catch(e){
+  el.textContent='☁ '+city+' · clima indisponível';
+  el.title='Verifique a Edge Function weather e a chave ACCUWEATHER_API_KEY no Supabase. '+(e.message||'');
+ }
+}
+let weatherTimer;
+$('#fcid').addEventListener('input',()=>{clearTimeout(weatherTimer);weatherTimer=setTimeout(atualizarClima,650)});
+atualizarClima();setInterval(atualizarClima,10*60*1000);
+
 $('#fclr').onclick=()=>{['ffn','fsv','floc','fcid','fcon'].forEach(i=>$('#'+i).value='');R()};
 
 // ====== Funcionários (administração) ======
