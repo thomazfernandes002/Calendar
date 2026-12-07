@@ -89,8 +89,9 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <label>2ª seleção (opcional)</label><div class="r2"><select id="q2wd"></select><div class="wks" id="q2n"></div></div></div>
  <div class="r2"><div><label id="lini">Data *</label><input type="date" id="ini"></div><div class="rec" id="fimbox"><label>Data de fim *</label><input type="date" id="fim"></div></div>
  <label>Observação (opcional, ex.: link do Igeo)</label><textarea id="obs" rows="2"></textarea><a id="lk" target="_blank" rel="noopener" hidden>Abrir link</a>
+ <div id="dupbox" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:8px"><label>Data para a cópia</label><input type="date" id="dupdate"><button type="button" id="dupgo" class="pri" style="margin-top:6px">Criar cópia</button></div>
  <div id="err"></div>
- <div class="bt"><button id="del" style="color:#d64545">Excluir</button><span class="sp"></span><button id="can">Cancelar</button><button class="pri" id="sav">Salvar</button></div>
+ <div class="bt"><button id="duplicate" type="button">Duplicar serviço</button><button id="del" style="color:#d64545">Excluir</button><span class="sp"></span><button id="can">Cancelar</button><button class="pri" id="sav">Salvar</button></div>
 </dialog>
 
 <dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Contribuidores e administradores podem adicionar, remover e alterar as cores dos funcionários. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
@@ -111,7 +112,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 const FC=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#ca8a04','#4f46e5','#0d9488','#7c3aed','#475569'];
 let FN=[0,1,2].map(i=>({n:'func'+(i+1),c:FC[i]}));try{const l=JSON.parse(localStorage.getItem('calfn'));if(l&&l.length)FN=l}catch(e){}   // lista padrão; a administração edita pelo botão "Funcionários"
 const SERV=['Desinsetização','Desratização','Descupinização','Controle de insetos alados','Limpeza caixa d\'água','Limpeza caixa de gordura','Controle de pombos','Sanitização','Outro'];
-const PER=[['unico','Único'],['semanal','Semanal'],['quinzenal','Quinzenal'],['mensal','Mensal'],['bimestral','Bimestral'],['trimestral','Trimestral'],['quadrimestral','Quadrimestral'],['semestral','Semestral'],['anual','Anual']];
+const PER=[['unico','Único'],['diario','Diário'],['semanal','Semanal'],['quinzenal','Quinzenal'],['mensal','Mensal'],['bimestral','Bimestral'],['trimestral','Trimestral'],['quadrimestral','Quadrimestral'],['semestral','Semestral'],['anual','Anual']];
 const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#008080','#f032e6','#9a6324','#800000','#808000','#000075','#469990'];
 const DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // ==========================
@@ -186,6 +187,7 @@ const nm=(d,dim,n)=>n=='u'?d.getDate()+7>dim:Math.ceil(d.getDate()/7)==+n;
 function occ(e,s){
  if((e.ex||[]).includes(s))return false;
  if(e.per=='unico')return e.ini==s;
+ if(e.per=='diario')return s>=e.ini&&s<=e.fim;
  if(s<e.ini||s>e.fim)return false;
  const d=pd(s),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),a=pd(e.ini);
  if(e.per=='quinzenal')return (e.q||[]).some(x=>x.wd!==''&&+x.wd===d.getDay()&&x.n.some(n=>nm(d,dim,n)));
@@ -299,6 +301,7 @@ function openM(id,d){
  $('#scopebox').style.display=ORIG&&ORIG.per!='unico'?'':'none';
  document.querySelector('input[name=scope][value=all]').checked=true;
  $('#sdt').textContent=d.split('-').reverse().join('/');$('#per').disabled=!canEdit;
+ $('#duplicate').style.display=ORIG&&canEdit?'':'none';$('#dupbox').style.display='none';$('#dupdate').value='';
 }
 document.querySelectorAll('input[name=scope]').forEach(r=>r.onchange=()=>{
  const one=document.querySelector('input[name=scope]:checked').value=='one';
@@ -307,6 +310,8 @@ document.querySelectorAll('input[name=scope]').forEach(r=>r.onchange=()=>{
   [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});tog()}
 });
 $('#novo').onclick=()=>openM(null,ds(new Date()));$('#can').onclick=()=>$('#dlg').close();
+$('#duplicate').onclick=()=>{if(!ORIG||!canEdit)return;$('#dupdate').value=EDATE;$('#dupbox').style.display=$('#dupbox').style.display=='none'?'':'none';};
+$('#dupgo').onclick=()=>{if(!ORIG||!canEdit)return;const d=$('#dupdate').value;if(!d){$('#err').textContent='Escolha a data para a cópia.';return}const x={...ORIG,id:nid(),per:'unico',ini:d,fim:d,wd:'',nth:'',q:[],ex:[]};const cf=confl(x);if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}evs.push(x);putEv(x);$('#dlg').close();R();toast('Serviço duplicado para '+d.split('-').reverse().join('/')+'.');};
 function rstDel(){const b=$('#del');b.dataset.c='';b.textContent='Excluir';b.style.background='';b.style.color='#d64545'}
 $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';b.style.background='#d64545';b.style.color='#fff';setTimeout(rstDel,4000);return}
  evs.splice(evs.findIndex(x=>x.id==editId),1);rmEv(editId);Object.keys(conf).forEach(k=>{if(k.startsWith(editId+'|'))delete conf[k]});$('#dlg').close();R()};
