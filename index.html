@@ -59,9 +59,9 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 .at{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.at th{text-align:left;font-size:11px}
 .at td,.at th{border-top:1px solid var(--bd);padding:3px 2px;vertical-align:top}.at tr[data-id]{cursor:pointer}
 .at td:last-child{font-weight:700;color:var(--red);white-space:nowrap}.at tr.late td{color:var(--red)}
-</style></head><body>
+ .team-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-top:8px}.teamtable{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.teamtable th,.teamtable td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left}.teamtable th{background:var(--hv);font-size:12px;white-space:nowrap}.teamtable td:not(:first-child){font-variant-numeric:tabular-nums}.teamtable tr:last-child td{border-bottom:0}.teamtable .over{color:#d64545;font-weight:700}.teamnote{font-size:12px;color:var(--mut);margin:8px 2px}.teamname{font-weight:600;white-space:nowrap}</style></head><body>
 <header>
- <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button></div>
+ <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
  <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button>
  <span class="sp"></span>
  <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="bpw">🔑 Alterar senha</button><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
@@ -221,6 +221,27 @@ function evHtml(s){
 const cell=(d,m)=>{const s=ds(d),out=!inR(d)||(m!==null&&d.getMonth()!=m),h=HOL[s];
  return `<div class="day${out?' out':''}${s==TS?' hoje':s<TS?' past':''}${h?' hol':''}" data-d="${s}"><div class="n">${d.getDate()}${h?` <span class="hn">${esc(h)}</span>`:''}</div>${out?'':evHtml(s)}</div>`};
 const DN='<div class="dn">'+DS.map(x=>`<div>${x.slice(0,3)}</div>`).join('')+'</div>';
+function renderEquipe(){
+ const inicio=add(cur,-cur.getDay()),fim=add(inicio,6),mesIni=new Date(cur.getFullYear(),cur.getMonth(),1),mesFim=new Date(cur.getFullYear(),cur.getMonth()+1,0);
+ const nomes=[...new Set([...FN.map(x=>x.n),...evs.flatMap(e=>e.fn||[])])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const dados=nomes.map(nome=>{
+  let minutos=0,noturno=0;const fins=new Set();
+  for(let d=new Date(inicio);d<=fim;d=add(d,1)){
+   const data=ds(d);
+   evs.forEach(e=>{if(!(e.fn||[]).includes(nome)||!occ(e,data)||conf[e.id+'|'+data]=='x')return;
+    const a=mn(e.hi),b=mn(e.hf);minutos+=Math.max(0,b-a);noturno+=Math.max(0,b-Math.max(a,18*60))});
+  }
+  for(let d=new Date(mesIni);d<=mesFim;d=add(d,1)){
+   if(d.getDay()!=0&&d.getDay()!=6)continue;
+   const data=ds(d),sabado=d.getDay()==6?d:add(d,-1);
+   if(evs.some(e=>(e.fn||[]).includes(nome)&&occ(e,data)&&conf[e.id+'|'+data]!='x'))fins.add(ds(sabado));
+  }
+  return {nome,minutos,extras:Math.max(0,minutos-42*60),noturno,fins:fins.size};
+ });
+ const fmt=m=>Math.floor(m/60)+'h'+(m%60?p(m%60):'');
+ const dataIni=p(inicio.getDate())+'/'+p(inicio.getMonth()+1),dataFim=p(fim.getDate())+'/'+p(fim.getMonth()+1);
+ return `<div class="teamnote">Horas e horas extras referentes à semana de ${dataIni} a ${dataFim}/${fim.getFullYear()}. Fins de semana contabilizados no mês de ${MS[cur.getMonth()]}. Serviços pendentes e confirmados são considerados; cancelados são desconsiderados.</div><div class="team-scroll"><table class="teamtable"><thead><tr><th>Nome funcionário</th><th>Horas semana trabalhada</th><th>Fins de semana trabalhados (máx. 2)</th><th>Horas extras (&gt;42h semanais)</th><th>Horas extras (serviços após 18:00)</th></tr></thead><tbody>${dados.map(x=>`<tr><td class="teamname">${esc(x.nome)}</td><td class="${x.minutos>42*60?'over':''}">${fmt(x.minutos)}</td><td class="${x.fins>2?'over':''}">${x.fins}/2${x.fins>2?' ⚠':''}</td><td class="${x.extras?'over':''}">${fmt(x.extras)}</td><td>${fmt(x.noturno)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Nenhum funcionário cadastrado.</td></tr>'}</tbody></table></div>`;
+}
 function R(){
  FL={f:$('#ffn').value,sv:$('#fsv').value,l:$('#floc').value.toLowerCase().trim(),c:$('#fcid').value.toLowerCase().trim(),o:$('#fcon').value.toLowerCase().trim()};
  let h='<div class="in '+view+'">';
@@ -233,6 +254,8 @@ function R(){
   for(let w=add(new Date(Y,0,1),-new Date(Y,0,1).getDay());ds(w)<=YE+'-12-31';w=add(w,7)){const e6=add(w,6);
    h+=`<div class="wh" id="w${ds(w)}">Semana de ${p(w.getDate())}/${p(w.getMonth()+1)}/${w.getFullYear()} a ${p(e6.getDate())}/${p(e6.getMonth()+1)}/${e6.getFullYear()}</div><div class="wk">`;
    for(let i=0;i<7;i++)h+=cell(add(w,i),null);h+='</div>'}
+ }else if(view=='equipe'){
+  h+=renderEquipe();
  }else{
   for(let y=Y;y<=YE;y++)for(let m=0;m<12;m++){
    h+=`<div class="mt" id="m${y}-${m}">${MS[m]} ${y}</div>`+DN;
@@ -244,7 +267,8 @@ function R(){
  lbl();if(typeof side=='function')side();
 }
 function lbl(){
- $('#lbl').textContent=view=='mes'?MS[cur.getMonth()]+' '+cur.getFullYear():view=='dia'?DS[cur.getDay()].slice(0,3)+', '+p(cur.getDate())+'/'+p(cur.getMonth()+1)+'/'+cur.getFullYear():(()=>{const w=add(cur,-cur.getDay());return p(w.getDate())+'/'+p(w.getMonth()+1)+' – '+p(add(w,6).getDate())+'/'+p(add(w,6).getMonth()+1)})();
+ const w=add(cur,-cur.getDay()),range=p(w.getDate())+'/'+p(w.getMonth()+1)+' – '+p(add(w,6).getDate())+'/'+p(add(w,6).getMonth()+1)+'/'+add(w,6).getFullYear();
+ $('#lbl').textContent=view=='mes'?MS[cur.getMonth()]+' '+cur.getFullYear():view=='dia'?DS[cur.getDay()].slice(0,3)+', '+p(cur.getDate())+'/'+p(cur.getMonth()+1)+'/'+cur.getFullYear():view=='equipe'?'Equipe · Semana '+range:range;
 }
 function go(){
  const id=view=='mes'?`m${cur.getFullYear()}-${cur.getMonth()}`:view=='dia'?'d'+ds(cur):'w'+ds(add(cur,-cur.getDay()));
