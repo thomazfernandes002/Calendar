@@ -1,41 +1,63 @@
 // Supabase Edge Function: weather
-// Configure the secret with: supabase secrets set ACCUWEATHER_API_KEY=...
+// Configure the secret in Supabase as WEATHERAPI_KEY.
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
+  if (req.method !== "POST") {
+    return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
+  }
+
   try {
-    const key = Deno.env.get("ACCUWEATHER_API_KEY");
-    if (!key) return Response.json({ error: "Configure ACCUWEATHER_API_KEY nos secrets do Supabase." }, { status: 503, headers: cors });
+    const key = Deno.env.get("WEATHERAPI_KEY");
+    if (!key) {
+      return Response.json(
+        { error: "Configure WEATHERAPI_KEY nos Secrets do Supabase." },
+        { status: 503, headers: cors },
+      );
+    }
+
     const body = await req.json();
-    const city = String(body.city || "Campinas").trim().slice(0, 100) || "Campinas";
-    const headers = { Authorization: `Bearer ${key}` };
-    const q = encodeURIComponent(city.includes("-") ? city.split("-")[0].trim() : city);
-    const locRes = await fetch(`https://dataservice.accuweather.com/locations/v1/cities/search?q=${q}&countryCode=BR&language=pt-br`, { headers });
-    if (!locRes.ok) throw new Error(`AccuWeather location search: HTTP ${locRes.status}`);
-    const locations = await locRes.json();
-    if (!locations?.length) return Response.json({ error: `Cidade não encontrada: ${city}` }, { status: 404, headers: cors });
-    const loc = locations[0];
-    const wxRes = await fetch(`https://dataservice.accuweather.com/currentconditions/v1/${loc.Key}?language=pt-br&details=true`, { headers });
-    if (!wxRes.ok) throw new Error(`AccuWeather current conditions: HTTP ${wxRes.status}`);
-    const conditions = await wxRes.json();
-    const w = conditions?.[0];
-    if (!w) throw new Error("AccuWeather não retornou condições atuais.");
+    const cityInput = String(body.city || "Campinas").trim().slice(0, 100) || "Campinas";
+    // Remove a UF suffix when the user types, for example, "Campinas-SP".
+    const city = cityInput.split("-")[0].trim() || "Campinas";
+    const url = new URL("https://api.weatherapi.com/v1/current.json");
+    url.searchParams.set("key", key);
+    url.searchParams.set("q", city);
+    url.searchParams.set("lang", "pt");
+
+    const response = await fetch(url);
+    const result = await response.json();
+
+    if (!response.ok || result?.error) {
+      const message = result?.error?.message || `WeatherAPI HTTP ${response.status}`;
+      return Response.json({ error: message }, {
+        status: response.status === 400 ? 404 : 502,
+        headers: cors,
+      });
+    }
+
+    const current = result.current || {};
     return Response.json({
-      city: loc.LocalizedName || city,
-      region: loc.AdministrativeArea?.LocalizedName || "",
-      temperature: w.Temperature?.Metric?.Value ?? null,
-      unit: w.Temperature?.Metric?.Unit || "C",
-      text: w.WeatherText || "Condição indisponível",
-      hasPrecipitation: !!w.HasPrecipitation,
-      observedAt: w.LocalObservationDateTime || null,
-      source: "AccuWeather"
-    }, { headers: { ...cors, "Cache-Control": "public, max-age=600" } });
-  } catch (e) {
-    return Response.json({ error: e?.message || "Falha ao consultar o clima." }, { status: 502, headers: cors });
+      city: result.location?.name || city,
+      region: result.location?.region || "",
+      temperature: current.temp_c ?? null,
+      unit: "C",
+      text: current.condition?.text || "Condição indisponível",
+      hasPrecipitation: Number(current.precip_mm || 0) > 0,
+      observedAt: current.last_updated || null,
+      source: "WeatherAPI",
+    }, {
+      headers: { ...cors, "Cache-Control": "public, max-age=600" },
+    });
+  } catch (error) {
+    return Response.json(
+      { error: error?.message || "Falha ao consultar o clima." },
+      { status: 502, headers: cors },
+    );
   }
 });
