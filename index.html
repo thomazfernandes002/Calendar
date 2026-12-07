@@ -197,7 +197,9 @@ function occ(e,s){
   return e.nth===''||nm(d,dim,e.nth);
  }
  const k={bimestral:2,trimestral:3,quadrimestral:4,semestral:6,anual:12}[e.per],df=(d.getFullYear()-a.getFullYear())*12+d.getMonth()-a.getMonth();
- return df%k==0&&d.getDate()==Math.min(a.getDate(),dim);
+ if(df%k!==0)return false;
+ if(e.wd!=='')return +e.wd===d.getDay()&&nm(d,dim,e.nth);
+ return d.getDate()==Math.min(a.getDate(),dim);
 }
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
 const HOL={};for(let y=Y;y<=YE;y++){[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([a,n])=>HOL[y+'-'+a]=n);HOL[ds(add(easter(y),-2))]='Sexta-feira Santa'}
@@ -280,7 +282,7 @@ $('#wd').innerHTML=$('#q1wd').innerHTML=$('#q2wd').innerHTML='<option value="">�
 $('#nth').innerHTML=opt([['','Toda semana'],...WK]);
 $('#q1n').innerHTML=$('#q2n').innerHTML=WK.map(x=>`<label><input type="checkbox" value="${x[0]}">${x[1]}</label>`).join('');
 function tog(){const per=$('#per').value,r=per!='unico';
- $('#fimbox').style.display=r?'':'none';$('#wdbox').style.display=(per=='semanal'||per=='mensal')?'':'none';
+ $('#fimbox').style.display=r?'':'none';$('#wdbox').style.display=['semanal','mensal','bimestral','trimestral','quadrimestral','semestral','anual'].includes(per)?'':'none';
  $('#qbox').style.display=per=='quinzenal'?'':'none';$('#lini').textContent=r?'Data de início *':'Data *';}
 $('#per').onchange=tog;
 $('#obs').oninput=()=>{const m=$('#obs').value.match(/https?:\/\/\S+/);$('#lk').hidden=!m;if(m)$('#lk').href=m[0]};
@@ -327,10 +329,10 @@ $('#sav').onclick=()=>{
  else if(!e.ini)m='Informe a data.';
  else if(rec&&(!e.fim||e.fim<e.ini))m='Informe a data de fim (igual ou depois do início).';
  else if(e.per=='semanal'&&e.wd==='')m='Escolha o dia da semana.';
- else if(e.per=='mensal'&&e.wd!==''&&e.nth==='')m='Escolha a semana do mês (ex.: 2ª).';
+ else if(e.wd!==''&&e.per!='semanal'&&e.per!='quinzenal'&&e.nth==='')m='Escolha a semana do mês (ex.: 3ª quarta-feira).';
  else if(e.per=='quinzenal'&&(!e.q.length||e.q.some(x=>x.wd===''||!x.n.length)))m='Quinzenal: em cada seleção escolha o dia da semana e ao menos uma semana.';
  if(m){$('#err').textContent=m;return}
- if(!rec)e.fim=e.ini;if(e.per!='semanal'&&e.per!='mensal'){e.wd='';e.nth=''}if(e.per!='quinzenal')e.q=[];
+ if(!rec)e.fim=e.ini;if(!['semanal','mensal','bimestral','trimestral','quadrimestral','semestral','anual'].includes(e.per)){e.wd='';e.nth=''}if(e.per!='quinzenal')e.q=[];
  const one=!!(editId&&ORIG&&ORIG.per!='unico'&&document.querySelector('input[name=scope]:checked').value=='one');
  const bak=ORIG&&ORIG.ex;if(one)ORIG.ex=[...(bak||[]),EDATE];
  const cf=confl(one?{...e,id:'novo'}:e);if(one)ORIG.ex=bak;
