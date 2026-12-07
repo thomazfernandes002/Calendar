@@ -36,11 +36,11 @@ button{border:1px solid var(--bd2);background:var(--card);border-radius:6px;padd
 .ok{background:var(--okbg)}.no{background:var(--nobg)}
 .drow{display:flex;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:6px;margin-bottom:3px;scroll-margin-top:140px}
 .dl{width:150px;flex:none;padding:6px 8px;font-weight:600;border-right:1px solid var(--bd)}.dl.hoje{color:#2563eb}
-.de{flex:1;padding:4px;cursor:pointer;min-height:34px}.de .ev{font-size:13px;padding:4px 6px}.mut{color:#9aa5b1}
+.de{flex:1;padding:4px;cursor:pointer;min-height:34px}.de .ev{font-size:13px;padding:4px 6px}.mut{color:var(--mut)}
 dialog{border:0;border-radius:10px;padding:16px;width:min(520px,95vw);box-shadow:0 10px 40px #0004}
 dialog label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
 dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog select,dialog textarea{width:100%;padding:6px;border:1px solid var(--bd2);border-radius:6px}
-.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fn label{display:inline-flex;gap:4px;align-items:center;margin-right:12px;color:#1f2933;font-size:14px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fn label{display:inline-flex;gap:4px;align-items:center;margin-right:12px;color:var(--tx);font-size:14px}
 #err{color:#d64545;min-height:18px;margin-top:6px}.bt{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .hol .n{color:var(--red);font-weight:700}.hn{font-size:11px;font-weight:600;color:var(--red)}.dl.hl{color:var(--red)}
 .blk{border-left:10px solid #888;border-radius:5px;margin-top:3px}.blk .ev{border-left:0;border-radius:0 4px 4px 0;margin-top:0}
@@ -178,10 +178,11 @@ function evHtml(s){
  const A=evs.filter(e=>occ(e,s)),key=e=>e.fn.slice().sort().join(),T=[...new Set(A.map(key))].sort();
  const L=A.filter(pass).sort((a,b)=>a.hi.localeCompare(b.hi)||a.local.localeCompare(b.local)),G={},O=[];
  L.forEach(e=>{const k=[e.local.trim().toLowerCase(),e.hi,e.hf,key(e)].join('|');(G[k]=G[k]||(O.push(k),[])).push(e)});
+ const dup=e=>A.some(o=>o.id!=e.id&&conf[o.id+'|'+s]!='x'&&o.fn.some(f=>e.fn.includes(f))&&mn(o.hi)<mn(e.hf)&&mn(e.hi)<mn(o.hf)&&!(o.local.trim().toLowerCase()==e.local.trim().toLowerCase()&&o.hi==e.hi&&o.hf==e.hf));
  const dots=a=>a.map(n=>`<i class="dt" style="background:${fc(n)}" title="${esc(n)}"></i>`).join('');
  const tip=e=>esc([e.hi+'–'+e.hf,e.local,e.sv,e.fn.join(', '),e.end,e.cond,e.cid,e.obs].filter(Boolean).join(' | '));
  const row=(e,full)=>{const st=conf[e.id+'|'+s],x=st=='x',ok=st===1;
-  return `<div class="ev ${x?'cx':ok?'ok':'no'}" data-id="${e.id}" data-d="${s}" title="${tip(e)}"><input type="checkbox" ${ok?'checked':''} ${x||!canEdit?'disabled':''}><span>${full?`${e.hi}–${e.hf} ${esc(e.local)} · ${esc(e.sv)} · ${dots(e.fn)}${esc(e.fn.join(', '))}`:esc(e.sv)}</span><button class="xb" title="${x?'Reativar':'Cancelar serviço'}">${x?'↺':'✕'}</button></div>`};
+  return `<div class="ev ${x?'cx':ok?'ok':'no'}" data-id="${e.id}" data-d="${s}" title="${dup(e)?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(e)}"><input type="checkbox" ${ok?'checked':''} ${x||!canEdit?'disabled':''}><span>${dup(e)?'⚠ ':''}${full?`${e.hi}–${e.hf} ${esc(e.local)} · ${esc(e.sv)} · ${dots(e.fn)}${esc(e.fn.join(', '))}`:esc(e.sv)}</span><button class="xb" title="${x?'Reativar':'Cancelar serviço'}">${x?'↺':'✕'}</button></div>`};
  return O.map(k=>{const g=G[k],e0=g[0],c=PAL[T.indexOf(key(e0))%PAL.length];
   return g.length==1?`<div class="blk" style="border-left-color:${c}">${row(e0,1)}</div>`:`<div class="blk" style="border-left-color:${c}"><div class="gh">${e0.hi}–${e0.hf} ${esc(e0.local)} · ${dots(e0.fn)}${esc(e0.fn.join(', '))}</div>${g.map(e=>row(e,0)).join('')}</div>`}).join('');
 }
