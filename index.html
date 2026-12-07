@@ -53,6 +53,7 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50}
 .lbox{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;width:min(340px,92vw)}.lbox input{width:100%;padding:8px;border:1px solid var(--bd2);border-radius:6px;margin-top:6px}
 .ro .xb{display:none}
+dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);border-radius:6px}
 .fb{border-top:1px solid var(--bd);padding:6px 0;font-size:13px}.fb b{display:flex;align-items:center;gap:4px}.fb div{font-size:12px;margin-top:2px}
 .st{font-size:11px;padding:1px 8px;border-radius:10px;margin-left:auto;color:#000}.st.on{background:#f8b4b4}.st.off{background:#a7e3b4}
 .at{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.at th{text-align:left;font-size:11px}
@@ -63,7 +64,7 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button></div>
  <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button>
  <span class="sp"></span>
- <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
+ <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="bpw">🔑 Alterar senha</button><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
  <input type="file" id="file" accept=".csv" hidden>
  <div class="flt"><b>Filtrar:</b><select id="ffn"></select><select id="fsv"></select><input id="floc" placeholder="Nome do lugar"><input id="fcid" placeholder="Cidade"><input id="fcon" placeholder="Condomínio"><button id="fclr">Limpar</button></div>
 </header>
@@ -73,6 +74,9 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 
 <dialog id="dlg">
  <h3 id="ttl" style="margin:0 0 4px"></h3>
+ <div id="scopebox" style="display:none;margin:6px 0;padding:8px;border:1px solid var(--bd);border-radius:8px"><b style="font-size:13px">Este serviço se repete. O que deseja alterar?</b>
+  <div class="chk" style="margin-top:4px"><label><input type="radio" name="scope" value="one"> Somente esta data (<span id="sdt"></span>)</label><br><label><input type="radio" name="scope" value="all" checked> Todas as datas da série</label></div>
+  <div class="mut" style="font-size:12px;margin-top:4px">Ao alterar só esta data, ela vira um serviço avulso e precisa ser confirmada de novo.</div></div>
  <label>Nome do lugar *</label><input type="text" id="local">
  <div class="r2"><div><label>Endereço</label><input type="text" id="end"></div><div><label>Cidade</label><input type="text" id="cid"></div></div>
  <label>Condomínio</label><input type="text" id="cond">
@@ -92,10 +96,15 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 <dialog id="dfn"><h3 style="margin:0 0 4px">Funcionários</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Qualquer colaborador pode adicionar funcionários. Só o administrador remove ou troca cores. Serviços já cadastrados mantêm o nome do funcionário retirado.</div>
  <div id="fl"></div><div class="r2" style="margin-top:10px"><input type="text" id="nfn" placeholder="Nome do novo funcionário"><button class="pri" id="afn">Adicionar</button></div>
  <div id="err2" style="color:#d64545;min-height:18px;margin-top:4px"></div><div class="bt"><button id="cfn">Fechar</button></div></dialog>
+<dialog id="dpw"><h3 style="margin:0 0 6px">Alterar senha</h3>
+ <label>Nova senha (mínimo 8 caracteres)</label><input type="password" id="pw1" autocomplete="new-password">
+ <label>Repita a nova senha</label><input type="password" id="pw2" autocomplete="new-password">
+ <div id="pwerr" style="color:#d64545;min-height:18px;margin-top:6px"></div>
+ <div class="bt"><button id="pwc">Cancelar</button><button class="pri" id="pws">Salvar senha</button></div></dialog>
 <div id="toast"></div>
 <div id="login"><div class="lbox"><h2 style="margin:0 0 10px">Calendário de Serviços</h2>
  <input type="email" id="lem" placeholder="E-mail" autocomplete="username"><input type="password" id="lpw" placeholder="Senha" autocomplete="current-password">
- <button class="pri" id="lgo" style="width:100%;margin-top:8px">Entrar</button><div id="lerr" style="color:#d64545;min-height:20px;margin-top:8px;font-size:13px"></div></div></div>
+ <button class="pri" id="lgo" style="width:100%;margin-top:8px">Entrar</button><a href="#" id="lfg" style="display:block;margin-top:10px;font-size:13px;color:var(--tx)">Esqueci minha senha</a><div id="lerr" style="color:#d64545;min-height:20px;margin-top:8px;font-size:13px"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ====== CONFIGURAÇÃO ======
@@ -146,7 +155,7 @@ async function boot(){
  if(ROLE=='pendente'){showLogin('Seu acesso ainda não foi liberado. Fale com a administração.');return}
  $('#login').style.display='none';applyRole(session.user.email);
  try{await loadAll()}catch(e){er(e)}
- if(!booted){booted=true;subscribe()}setTimeout(go,50);
+ if(!booted){booted=true;subscribe()}setTimeout(go,50);if(recov)openPw();
 }
 $('#lgo').onclick=async()=>{
  $('#lerr').textContent='Entrando…';
@@ -155,12 +164,27 @@ $('#lgo').onclick=async()=>{
  boot();
 };
 $('#lpw').onkeydown=e=>{if(e.key=='Enter')$('#lgo').click()};
+let recov=false;
+SB.auth.onAuthStateChange(ev=>{if(ev=='PASSWORD_RECOVERY'){recov=true;if(booted)openPw()}});
+function openPw(){$('#pw1').value=$('#pw2').value='';$('#pwerr').textContent='';$('#dpw').showModal()}
+$('#bpw').onclick=openPw;$('#pwc').onclick=()=>$('#dpw').close();
+$('#pws').onclick=async()=>{const a=$('#pw1').value;
+ if(a.length<8){$('#pwerr').textContent='A senha deve ter ao menos 8 caracteres.';return}
+ if(a!==$('#pw2').value){$('#pwerr').textContent='As senhas não conferem.';return}
+ const {error}=await SB.auth.updateUser({password:a});
+ if(error){$('#pwerr').textContent='Erro: '+error.message;return}
+ $('#dpw').close();recov=false;toast('Senha alterada com sucesso.')};
+$('#lfg').onclick=async e=>{e.preventDefault();const em=$('#lem').value.trim();
+ if(!em){$('#lerr').textContent='Digite seu e-mail no campo acima.';return}
+ const {error}=await SB.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+ $('#lerr').textContent=error?'Não foi possível enviar o e-mail ('+error.message+'). Peça à administração para redefinir sua senha.':'Se o e-mail estiver cadastrado, você receberá um link. Se não chegar, peça à administração para redefinir sua senha.'};
 $('#sair').onclick=async()=>{await SB.auth.signOut();location.reload()};
 const nid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 
 const nm=(d,dim,n)=>n=='u'?d.getDate()+7>dim:Math.ceil(d.getDate()/7)==+n;
 function occ(e,s){
+ if((e.ex||[]).includes(s))return false;
  if(e.per=='unico')return e.ini==s;
  if(s<e.ini||s>e.fim)return false;
  const d=pd(s),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),a=pd(e.ini);
@@ -256,7 +280,7 @@ function tog(){const per=$('#per').value,r=per!='unico';
  $('#qbox').style.display=per=='quinzenal'?'':'none';$('#lini').textContent=r?'Data de início *':'Data *';}
 $('#per').onchange=tog;
 $('#obs').oninput=()=>{const m=$('#obs').value.match(/https?:\/\/\S+/);$('#lk').hidden=!m;if(m)$('#lk').href=m[0]};
-function openM(id,d){
+function openM0(id,d){
  editId=id;const e=id?evs.find(x=>x.id==id):{local:'',end:'',cid:'',cond:'',fn:[],sv:'',hi:'08:00',hf:'10:00',per:'unico',wd:'',nth:'',ini:d,fim:'',obs:'',q:[]};
  $('#ttl').textContent=id?'Editar serviço':'Novo serviço';
  $('#local').value=e.local;$('#end').value=e.end||'';$('#cid').value=e.cid||'';$('#cond').value=e.cond||'';
@@ -267,6 +291,19 @@ function openM(id,d){
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
  $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
 }
+let ORIG=null,EDATE='';
+function openM(id,d){
+ openM0(id,d);ORIG=id?evs.find(x=>x.id==id):null;EDATE=d;
+ $('#scopebox').style.display=ORIG&&ORIG.per!='unico'?'':'none';
+ document.querySelector('input[name=scope][value=all]').checked=true;
+ $('#sdt').textContent=d.split('-').reverse().join('/');$('#per').disabled=!canEdit;
+}
+document.querySelectorAll('input[name=scope]').forEach(r=>r.onchange=()=>{
+ const one=document.querySelector('input[name=scope]:checked').value=='one';
+ if(one){$('#per').value='unico';$('#per').disabled=true;$('#ini').value=EDATE;tog()}
+ else{const e=ORIG;$('#per').disabled=false;$('#per').value=e.per;$('#wd').value=e.wd;$('#nth').value=e.nth;$('#ini').value=e.ini;$('#fim').value=e.fim;
+  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});tog()}
+});
 $('#novo').onclick=()=>openM(null,ds(new Date()));$('#can').onclick=()=>$('#dlg').close();
 function rstDel(){const b=$('#del');b.dataset.c='';b.textContent='Excluir';b.style.background='';b.style.color='#d64545'}
 $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';b.style.background='#d64545';b.style.color='#fff';setTimeout(rstDel,4000);return}
@@ -287,16 +324,26 @@ $('#sav').onclick=()=>{
  else if(e.per=='quinzenal'&&(!e.q.length||e.q.some(x=>x.wd===''||!x.n.length)))m='Quinzenal: em cada seleção escolha o dia da semana e ao menos uma semana.';
  if(m){$('#err').textContent=m;return}
  if(!rec)e.fim=e.ini;if(e.per!='semanal'&&e.per!='mensal'){e.wd='';e.nth=''}if(e.per!='quinzenal')e.q=[];
- {const cf=confl(e);if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}}
- svs.forEach((v,i)=>{const x={...e,sv:v,id:i?nid():e.id},j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x)});
+ const one=!!(editId&&ORIG&&ORIG.per!='unico'&&document.querySelector('input[name=scope]:checked').value=='one');
+ const bak=ORIG&&ORIG.ex;if(one)ORIG.ex=[...(bak||[]),EDATE];
+ const cf=confl(one?{...e,id:'novo'}:e);if(one)ORIG.ex=bak;
+ if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}
+ if(one){
+  const k=ORIG.id+'|'+EDATE;if(conf[k]!=null)stp(k,null);
+  ORIG.ex=[...(bak||[]),EDATE];putEv(ORIG);
+  svs.forEach(v=>{const x={...e,sv:v,id:nid(),per:'unico',wd:'',nth:'',q:[],fim:e.ini,ex:[]};evs.push(x);putEv(x)});
+ }else{
+  e.ex=(ORIG&&ORIG.id==e.id&&ORIG.ex)||[];
+  svs.forEach((v,i)=>{const x={...e,sv:v,id:i?nid():e.id,ex:i?[]:e.ex},j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x)});
+ }
  $('#dlg').close();R();
 };
 
 // ====== CSV (separador ;) ======
-const H=['id','local','funcionarios','servico','hora_inicio','hora_fim','periodicidade','dia_semana','semana_do_mes','data_inicio','data_fim','observacao','confirmados','endereco','cidade','condominio','quinzenal'];
+const H=['id','local','funcionarios','servico','hora_inicio','hora_fim','periodicidade','dia_semana','semana_do_mes','data_inicio','data_fim','observacao','confirmados','endereco','cidade','condominio','quinzenal','excecoes'];
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 $('#exp').onclick=async()=>{
- const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')).join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[])].map(q).join(';'));
+ const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')).join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[]),(e.ex||[]).join('|')].map(q).join(';'));
  const txt='\uFEFF'+[H.join(';'),...rows].join('\r\n'),fnm='servicos_'+ds(new Date())+'.csv';
  try{const dl=window.claude&&await claude.use('downloads');if(dl){await dl.save({filename:fnm,data:txt});return}}catch(x){return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=fnm;a.click();
@@ -312,7 +359,7 @@ $('#file').onchange=async ev=>{
  const f=ev.target.files[0];if(!f)return;const rows=parse(await f.text()).slice(1);ev.target.value='';
  if(!rows.length)return;
  let pul=0;
- rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})()};
+ rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})(),ex:c[17]?c[17].split('|'):[]};
   if(confl(e).length){pul++;return}const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');stp(e.id+'|'+dt,x=='x'?'x':1)})});
  R();toast('Importação concluída: '+(rows.length-pul)+' serviço(s)'+(pul?'; '+pul+' ignorado(s) por conflito de horário.':'.'));
 };
