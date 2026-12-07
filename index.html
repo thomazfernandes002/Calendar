@@ -82,7 +82,6 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <label>Condomínio</label><input type="text" id="cond">
  <label>Funcionários *</label><div id="fn"></div>
  <label>Serviço(s) * — pode marcar vários (mesmo cliente, dia e horário)</label><div id="svs" class="chk"></div>
- <div id="outroBox" style="display:none"><label>Descreva o outro serviço *</label><input type="text" id="outroServico" placeholder="Digite o nome do serviço"></div>
  <div class="r2"><div><label>Horário de início *</label><input type="time" id="hi" value="08:00"></div><div><label>Horário de fim *</label><input type="time" id="hf" value="10:00"></div></div>
  <label>Periodicidade *</label><select id="per"></select>
  <div class="r2 rec" id="wdbox"><div><label>Dia da semana</label><select id="wd"></select></div><div><label>Semana do mês</label><select id="nth"></select></div></div>
@@ -110,18 +109,8 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 <script>
 // ====== CONFIGURAÇÃO ======
 const FC=['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#ca8a04','#4f46e5','#0d9488','#7c3aed','#475569'];
-let FN = [
- {n:'Novail Donizetti',c:FC[0]},
- {n:'Adelson de Lima',c:FC[1]},
- {n:'Lindomar Rodrigues Silva',c:FC[2]},
- {n:'Sebastião Maia',c:FC[3]},
- {n:'Guilherme Amancio',c:FC[4]},
- {n:'João Vitor Braga',c:FC[5]},
- {n:'Thiago Bento',c:FC[6]},
- {n:'José Ferreira',c:FC[7]},
- {n:'Tulio Rafael',c:FC[8]}
-];
-const SERV=['Desinsetização','Desratização','Descupinização','Controle de insetos alados','Limpeza caixa d\'água','Limpeza caixa de gordura','Controle de pombos','Sanitização','Outro'];
+let FN=[0,1,2].map(i=>({n:'func'+(i+1),c:FC[i]}));try{const l=JSON.parse(localStorage.getItem('calfn'));if(l&&l.length)FN=l}catch(e){}   // lista padrão; a administração edita pelo botão "Funcionários"
+const SERV=['Desinsetização','Desratização','Descupinização','Controle de insetos alados','Limpeza caixa d\'água','Limpeza caixa de gordura','Controle de pombos','Sanitização'];
 const PER=[['unico','Único'],['semanal','Semanal'],['quinzenal','Quinzenal'],['mensal','Mensal'],['bimestral','Bimestral'],['trimestral','Trimestral'],['quadrimestral','Quadrimestral'],['semestral','Semestral'],['anual','Anual']];
 const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#008080','#f032e6','#9a6324','#800000','#808000','#000075','#469990'];
 const DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -144,9 +133,9 @@ const rmEv=id=>{SB.from('servicos').delete().eq('id',id).then(chk);SB.from('chec
 const stp=(k,v)=>{v==null?delete conf[k]:conf[k]=v;(v==null?SB.from('checks').delete().eq('id',ckid(k)):SB.from('checks').upsert({id:ckid(k),k,v:v==1?'ok':'x'})).then(chk)};
 async function all(t,c){let o=[],i=0;for(;;){const r=await SB.from(t).select(c).range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)return o;i+=1000}}
 async function loadAll(){
- const [a,b,c]=await Promise.all([all('servicos','data'),all('checks','k,v'),all('funcionarios','nome,cor')]);
+ const [a,b,c]=await Promise.all([all('servicos','data'),all('checks','k,v'),all('funcionarios','nome,cor').catch(()=>null)]);
  evs=a.map(r=>r.data);conf={};b.forEach(r=>conf[r.k]=r.v=='x'?'x':1);
- FN=c.map(r=>({n:r.nome,c:r.cor||'#2563eb'})).sort((x,y)=>x.n.localeCompare(y.n));
+ if(c)FN=c.map(r=>({n:r.nome,c:r.cor||'#2563eb'})).sort((x,y)=>x.n.localeCompare(y.n));
  buildFn();R();
 }
 let rt;const reload=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(er),400)};
@@ -212,7 +201,7 @@ function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=
 const HOL={};for(let y=Y;y<=YE;y++){[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([a,n])=>HOL[y+'-'+a]=n);HOL[ds(add(easter(y),-2))]='Sexta-feira Santa'}
 const fc=n=>(FN.find(x=>x.n==n)||{}).c||'#888';
 let FL={};
-const pass=e=>(!FL.f||e.fn.includes(FL.f))&&(!FL.sv||(FL.sv==='Outro'?String(e.sv||'').startsWith('Outro:'):e.sv==FL.sv))&&(!FL.l||e.local.toLowerCase().includes(FL.l))&&(!FL.c||(e.cid||'').toLowerCase().includes(FL.c))&&(!FL.o||(e.cond||'').toLowerCase().includes(FL.o));
+const pass=e=>(!FL.f||e.fn.includes(FL.f))&&(!FL.sv||e.sv==FL.sv)&&(!FL.l||e.local.toLowerCase().includes(FL.l))&&(!FL.c||(e.cid||'').toLowerCase().includes(FL.c))&&(!FL.o||(e.cond||'').toLowerCase().includes(FL.o));
 function evHtml(s){
  const A=evs.filter(e=>occ(e,s)),key=e=>e.fn.slice().sort().join(),T=[...new Set(A.map(key))].sort();
  const L=A.filter(pass).sort((a,b)=>a.hi.localeCompare(b.hi)||a.local.localeCompare(b.local)),G={},O=[];
@@ -281,12 +270,6 @@ $('#cal').onchange=e=>{
 const opt=a=>a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('');
 const WK=[['1','1ª'],['2','2ª'],['3','3ª'],['4','4ª'],['u','Última']];
 $('#svs').innerHTML=SERV.map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('');
-function atualizarOutro(){
- const marcado=[...document.querySelectorAll('#svs input:checked')].some(c=>c.value==='Outro');
- $('#outroBox').style.display=marcado?'':'none';
- if(!marcado)$('#outroServico').value='';
-}
-$('#svs').onchange=atualizarOutro;
 $('#fsv').innerHTML='<option value="">Todos os serviços</option>'+opt(SERV);
 $('#per').innerHTML=opt(PER);
 $('#wd').innerHTML=$('#q1wd').innerHTML=$('#q2wd').innerHTML='<option value="">—</option>'+opt(DS.map((x,i)=>[i,x]));
@@ -304,10 +287,7 @@ function openM0(id,d){
  $('#hi').value=e.hi;$('#hf').value=e.hf;$('#per').value=e.per;
  $('#wd').value=e.wd;$('#nth').value=e.nth;$('#ini').value=e.ini;$('#fim').value=e.per=='unico'?'':e.fim;$('#obs').value=e.obs;
  $('#fn').innerHTML=[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('');rstDel();
- const ehOutro=String(e.sv||'').startsWith('Outro:');
- document.querySelectorAll('#svs input').forEach(c=>c.checked=c.value===(ehOutro?'Outro':e.sv));
- $('#outroServico').value=ehOutro?String(e.sv).slice(6).trim():'';
- atualizarOutro();
+ document.querySelectorAll('#svs input').forEach(c=>c.checked=c.value==e.sv);
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
  $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
 }
@@ -329,15 +309,10 @@ function rstDel(){const b=$('#del');b.dataset.c='';b.textContent='Excluir';b.sty
 $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';b.style.background='#d64545';b.style.color='#fff';setTimeout(rstDel,4000);return}
  evs.splice(evs.findIndex(x=>x.id==editId),1);rmEv(editId);Object.keys(conf).forEach(k=>{if(k.startsWith(editId+'|'))delete conf[k]});$('#dlg').close();R()};
 $('#sav').onclick=()=>{
- const g=i=>$('#'+i).value;
- const fn=[...document.querySelectorAll('#fn input:checked')].map(x=>x.value);
- const selecionados=[...document.querySelectorAll('#svs input:checked')].map(x=>x.value);
- const descricaoOutro=$('#outroServico').value.trim();
- const svs=selecionados.map(x=>x==='Outro'?'Outro: '+descricaoOutro:x);
+ const g=i=>$('#'+i).value,fn=[...document.querySelectorAll('#fn input:checked')].map(x=>x.value),svs=[...document.querySelectorAll('#svs input:checked')].map(x=>x.value);
  const rd=n=>({wd:g('q'+n+'wd'),n:[...document.querySelectorAll('#q'+n+'n input:checked')].map(x=>x.value)});
  const e={id:editId||nid(),local:g('local').trim(),end:g('end').trim(),cid:g('cid').trim(),cond:g('cond').trim(),fn,sv:svs[0],hi:g('hi'),hf:g('hf'),per:g('per'),wd:g('wd'),nth:g('nth'),ini:g('ini'),fim:g('fim'),obs:g('obs').trim(),q:[rd(1),rd(2)].filter(x=>x.wd!==''||x.n.length)};
  const rec=e.per!='unico';let m='';
- if(selecionados.includes('Outro')&&!descricaoOutro)m='Descreva o outro serviço.';
  if(!e.local)m='Informe o nome do lugar.';
  else if(!svs.length)m='Selecione ao menos um serviço.';
  else if(!fn.length)m='Selecione ao menos um funcionário.';
@@ -446,36 +421,13 @@ function buildFn(){const v=$('#ffn').value;
  $('#ffn').innerHTML='<option value="">Todos os funcionários</option>'+FN.map(x=>`<option>${esc(x.n)}</option>`).join('');$('#ffn').value=FN.some(x=>x.n==v)?v:'';
  $('#fl').innerHTML=FN.map((x,i)=>`<div class="frow"><input type="color" value="${x.c}" data-i="${i}" ${isAdmin?'':'disabled'}><span>${esc(x.n)}</span>${isAdmin?`<button data-r="${i}">Remover</button>`:''}</div>`).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>'}
 $('#bfn').onclick=()=>{buildFn();$('#dfn').showModal()};$('#cfn').onclick=()=>$('#dfn').close();
-$('#afn').onclick=async()=>{
- const n=$('#nfn').value.trim();
- if(!n)return;
- if(FN.some(x=>x.n.toLowerCase()===n.toLowerCase())){$('#err2').textContent='Já existe um funcionário com esse nome.';return}
- $('#err2').textContent='Salvando...';
- const btn=$('#afn');btn.disabled=true;
- const o={n,c:FC[FN.length%FC.length]};
- const {error}=await SB.from('funcionarios').insert({nome:o.n,cor:o.c});
- btn.disabled=false;
- if(error){$('#err2').textContent='Erro ao salvar: '+error.message;return}
- FN.push(o);$('#nfn').value='';$('#err2').textContent='';
- buildFn();R();toast('Funcionário adicionado com sucesso.');
-};
-$('#fl').onclick=async e=>{
- const b=e.target.closest('[data-r]');if(!b)return;
+$('#afn').onclick=()=>{const n=$('#nfn').value.trim();if(!n)return;
+ if(FN.some(x=>x.n.toLowerCase()==n.toLowerCase())){$('#err2').textContent='Já existe um funcionário com esse nome.';return}
+ $('#err2').textContent='';const o={n,c:FC[FN.length%FC.length]};FN.push(o);$('#nfn').value='';SB.from('funcionarios').insert({nome:o.n,cor:o.c}).then(chk);buildFn();R()};
+$('#fl').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;
  if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar?';b.style.cssText='background:#d64545;color:#fff';setTimeout(()=>{b.dataset.c='';b.textContent='Remover';b.style.cssText=''},4000);return}
- const gone=FN[+b.dataset.r];if(!gone)return;
- b.disabled=true;
- const {error}=await SB.from('funcionarios').delete().eq('nome',gone.n);
- if(error){b.disabled=false;toast('Erro ao remover: '+error.message);return}
- FN=FN.filter(x=>x.n!==gone.n);buildFn();R();toast('Funcionário removido. O histórico dos serviços foi preservado.');
-};
-$('#fl').onchange=async e=>{
- const i=e.target.dataset.i;if(i==null)return;
- const emp=FN[+i];if(!emp)return;
- const old=emp.c,newColor=e.target.value;
- const {error}=await SB.from('funcionarios').update({cor:newColor}).eq('nome',emp.n);
- if(error){e.target.value=old;toast('Erro ao atualizar cor: '+error.message);return}
- emp.c=newColor;R();
-};
+ const gone=FN.splice(+b.dataset.r,1)[0];SB.from('funcionarios').delete().eq('nome',gone.n).then(chk);buildFn();R()};
+$('#fl').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;FN[+i].c=e.target.value;SB.from('funcionarios').update({cor:FN[+i].c}).eq('nome',FN[+i].n).then(chk);R()};
 buildFn();
 boot();
 </script></body></html>
