@@ -80,7 +80,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <label>Nome do lugar *</label><input type="text" id="local">
  <div class="r2"><div><label>Endereço</label><input type="text" id="end"></div><div><label>Cidade</label><input type="text" id="cid"></div></div>
  <label>Condomínio</label><input type="text" id="cond">
- <label>Funcionários *</label><div id="fn"></div>
+ <label>Funcionários (opcional)</label><div id="fn"></div>
  <label>Serviço(s) * — pode marcar vários (mesmo cliente, dia e horário)</label><div id="svs" class="chk"></div><div id="outrobox" style="display:none;margin-top:6px"><label for="outroserv">Descreva o outro serviço *</label><input type="text" id="outroserv" placeholder="Ex.: Integração"></div>
  <div class="r2"><div><label>Horário de início *</label><input type="time" id="hi" value="08:00"></div><div><label>Horário de fim *</label><input type="time" id="hf" value="10:00"></div></div>
  <label>Periodicidade *</label><select id="per"></select>
@@ -323,8 +323,7 @@ $('#sav').onclick=()=>{
  if(!e.local)m='Informe o nome do lugar.';
  else if(!svs.length)m='Selecione ao menos um serviço.';
  else if(svs.some(v=>v=='Outro: '||v=='Outro:'))m='Descreva o outro serviço.';
- else if(!fn.length)m='Selecione ao menos um funcionário.';
- else if(!e.hi||!e.hf||e.hf<=e.hi)m='Horário inválido: o fim deve ser depois do início.';
+  else if(!e.hi||!e.hf||e.hf<=e.hi)m='Horário inválido: o fim deve ser depois do início.';
  else if(!e.ini)m='Informe a data.';
  else if(rec&&(!e.fim||e.fim<e.ini))m='Informe a data de fim (igual ou depois do início).';
  else if(e.per=='semanal'&&e.wd==='')m='Escolha o dia da semana.';
