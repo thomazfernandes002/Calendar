@@ -205,7 +205,7 @@ function occ(e,s){
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
 const HOL={};for(let y=Y;y<=YE;y++){[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([a,n])=>HOL[y+'-'+a]=n);HOL[ds(add(easter(y),-2))]='Sexta-feira Santa'}
 const fc=n=>(FN.find(x=>x.n==n)||{}).c||'#888';
-const siglaServico=v=>{const x=String(v||'');if(x.startsWith('Outro:'))return x.slice(6).trim()||'Outro';return ({'Desinsetização':'DS','Desratização':'DR','Descupinização':'DSCPZ','Descupinização - Solo':'DSCPZ SL','Descupinização - Madeira Seca':'DSCPZ MS','Descupinização - Dutos':'DSCPZ Dutos','Controle de insetos alados':'AR',"Limpeza caixa d\\'água":'CX','Limpeza caixa de gordura':'CG','Controle de pombos':'Pegeon','Sanitização':'SN','Capina Química':'CQ'})[x]||x};
+const siglaServico=v=>{const x=String(v||'');if(x.startsWith('Outro:'))return x.slice(6).trim()||'Outro';return ({'Desinsetização':'DS','Desratização':'DR','Descupinização':'DSCPZ','Descupinização - Solo':'DSCPZ SL','Descupinização - Madeira Seca':'DSCPZ MS','Descupinização - Dutos':'DSCPZ Dutos','Controle de insetos alados':'AR',"Limpeza caixa d'água":'CX','Limpeza caixa de gordura':'CG','Controle de pombos':'Pegeon','Sanitização':'SN','Capina Química':'CQ'})[x]||x};
 let FL={};
 const pass=e=>(!FL.f||e.fn.includes(FL.f))&&(!FL.sv||(FL.sv=='Outro'?String(e.sv||'').startsWith('Outro:'):e.sv==FL.sv))&&(!FL.l||e.local.toLowerCase().includes(FL.l))&&(!FL.c||(e.cid||'').toLowerCase().includes(FL.c))&&(!FL.o||(e.cond||'').toLowerCase().includes(FL.o));
 function evHtml(s){
@@ -314,7 +314,7 @@ $('#cal').onchange=e=>{
 // ====== Caixa de cadastro ======
 const opt=a=>a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('');
 const WK=[['1','1ª'],['2','2ª'],['3','3ª'],['4','4ª'],['u','Última']];
-$('#svs').innerHTML=SERV.filter(x=>!['Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos'].includes(x)).map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')+'<div style="margin-top:5px"><b style="font-size:13px">Descupinização — modalidade</b><div class="chk" style="padding-left:10px">'+['Solo','Madeira Seca','Dutos'].map(x=>`<label><input type="checkbox" value="Descupinização - ${x}">${x}</label>`).join('')+'</div></div>';
+$('#svs').innerHTML=SERV.filter(x=>!['Descupinização','Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos'].includes(x)).map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')+'<div style="margin-top:5px"><b style="font-size:13px">Descupinização — modalidade</b><div class="chk" style="padding-left:10px">'+['Solo','Madeira Seca','Dutos'].map(x=>`<label><input type="checkbox" value="Descupinização - ${x}">${x}</label>`).join('')+'</div></div>';
 $('#fsv').innerHTML='<option value="">Todos os serviços</option>'+opt(SERV);
 function toggleOutro(){const on=[...document.querySelectorAll('#svs input:checked')].some(c=>c.value=='Outro');$('#outrobox').style.display=on?'':'none';if(!on)$('#outroserv').value=''}
 $('#svs').onchange=toggleOutro;
