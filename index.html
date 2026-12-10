@@ -98,6 +98,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <div id="scopebox" style="display:none;margin:6px 0;padding:8px;border:1px solid var(--bd);border-radius:8px"><b style="font-size:13px">Este serviço se repete. O que deseja alterar?</b>
   <div class="chk" style="margin-top:4px"><label><input type="radio" name="scope" value="one"> Somente esta data (<span id="sdt"></span>)</label><br><label><input type="radio" name="scope" value="all" checked> Todas as datas da série</label></div>
   <div class="mut" style="font-size:12px;margin-top:4px">Ao alterar só esta data, ela vira um serviço avulso e precisa ser confirmada de novo.</div></div>
+ <label>Gestor</label><select id="gestor"><option value="">— Selecione —</option><option value="ALF">ALF</option><option value="CF">CF</option><option value="FF">FF</option></select>
  <label>Nome do lugar *</label><input type="text" id="local">
  <div class="r2"><div><label>Endereço</label><input type="text" id="end"></div><div><label>Cidade</label><input type="text" id="cid"></div></div>
  <label>Condomínio</label><input type="text" id="cond">
@@ -239,7 +240,7 @@ function evHtml(s){
  L.forEach(e=>{const k=team(e);if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
  const dup=e=>A.some(o=>o.id!=e.id&&conf[o.id+'|'+s]!='x'&&o.fn.some(f=>(e.fn||[]).includes(f))&&mn(o.hi)<mn(e.hf)&&mn(e.hi)<mn(o.hf)&&!(o.local.trim().toLowerCase()==e.local.trim().toLowerCase()&&o.hi==e.hi&&o.hf==e.hf));
  const dots=a=>a.map(n=>`<i class="dt" style="background:${fc(n)}" title="${esc(n)}"></i>`).join('');
- const tip=e=>esc([e.hi+'–'+e.hf,e.local,e.sv,(e.fn||[]).join(', '),e.end,e.cond,e.cid,e.obs].filter(Boolean).join(' | '));
+ const tip=e=>esc([e.hi+'–'+e.hf,e.gestor?'Gestor: '+e.gestor:'',e.local,e.sv,(e.fn||[]).join(', '),e.end,e.cond,e.cid,e.obs].filter(Boolean).join(' | '));
  return [...G.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([k,g])=>{
   const slots=new Map();
   g.forEach(e=>{const key=[e.local.trim().toLowerCase(),e.hi,e.hf].join('|');if(!slots.has(key))slots.set(key,[]);slots.get(key).push(e)});
@@ -250,7 +251,7 @@ function evHtml(s){
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
   return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
@@ -353,12 +354,12 @@ function tog(){const per=$('#per').value,r=per!='unico';
  $('#qbox').style.display=per=='quinzenal'?'':'none';$('#lini').textContent=r?'Data de início *':'Data *';}
 $('#per').onchange=tog;
 $('#obs').oninput=()=>{const m=$('#obs').value.match(/https?:\/\/\S+/);$('#lk').hidden=!m;if(m)$('#lk').href=m[0]};
-function sameServiceGroup(a,b){const fn=x=>(x.fn||[]).slice().sort().join('|');return a.local==b.local&&a.end==b.end&&a.cid==b.cid&&a.cond==b.cond&&fn(a)==fn(b)&&a.hi==b.hi&&a.hf==b.hf&&a.per==b.per&&a.wd==b.wd&&a.nth==b.nth&&a.ini==b.ini&&a.fim==b.fim&&a.obs==b.obs&&a.clima==b.clima&&JSON.stringify(a.q||[])==JSON.stringify(b.q||[])}
+function sameServiceGroup(a,b){const fn=x=>(x.fn||[]).slice().sort().join('|');return a.local==b.local&&a.end==b.end&&a.cid==b.cid&&a.cond==b.cond&&a.gestor==b.gestor&&fn(a)==fn(b)&&a.hi==b.hi&&a.hf==b.hf&&a.per==b.per&&a.wd==b.wd&&a.nth==b.nth&&a.ini==b.ini&&a.fim==b.fim&&a.obs==b.obs&&a.clima==b.clima&&JSON.stringify(a.q||[])==JSON.stringify(b.q||[])}
 function openM0(id,d){
- editId=id;const e=id?evs.find(x=>x.id==id):{local:'',end:'',cid:'',cond:'',fn:[],sv:'',hi:'08:00',hf:'10:00',per:'unico',wd:'',nth:'',ini:d,fim:'',obs:'',q:[]};
+ editId=id;const e=id?evs.find(x=>x.id==id):{local:'',end:'',cid:'',cond:'',gestor:'',fn:[],sv:'',hi:'08:00',hf:'10:00',per:'unico',wd:'',nth:'',ini:d,fim:'',obs:'',q:[]};
  const grupo=id?evs.filter(x=>sameServiceGroup(x,e)):[e],servicosGrupo=grupo.map(x=>x.sv).filter(Boolean);
  $('#ttl').textContent=id?'Editar serviço':'Novo serviço';
- $('#local').value=e.local;$('#end').value=e.end||'';$('#cid').value=e.cid||'';$('#cond').value=e.cond||'';
+ $('#local').value=e.local;$('#end').value=e.end||'';$('#cid').value=e.cid||'';$('#cond').value=e.cond||'';$('#gestor').value=e.gestor||'';
  $('#hi').value=e.hi;$('#hf').value=e.hf;$('#per').value=e.per;document.querySelectorAll('input[name=clima]').forEach(x=>x.checked=x.value==(e.clima||''));
  $('#wd').value=e.wd;$('#nth').value=e.nth;$('#ini').value=e.ini;$('#fim').value=e.per=='unico'?'':e.fim;$('#obs').value=e.obs;
  $('#fn').innerHTML=[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('');rstDel();
@@ -389,7 +390,7 @@ $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.
 $('#sav').onclick=()=>{
  const g=i=>$('#'+i).value,fn=[...document.querySelectorAll('#fn input:checked')].map(x=>x.value),svs=[...document.querySelectorAll('#svs input:checked')].map(x=>x.value).map(v=>v=='Outro'?'Outro: '+g('outroserv').trim():v);
  const rd=n=>({wd:g('q'+n+'wd'),n:[...document.querySelectorAll('#q'+n+'n input:checked')].map(x=>x.value)});
- const e={id:editId||nid(),local:g('local').trim(),end:g('end').trim(),cid:g('cid').trim(),cond:g('cond').trim(),fn,sv:svs[0],hi:g('hi'),hf:g('hf'),clima:document.querySelector('input[name=clima]:checked')?.value||'',per:g('per'),wd:g('wd'),nth:g('nth'),ini:g('ini'),fim:g('fim'),obs:g('obs').trim(),q:[rd(1),rd(2)].filter(x=>x.wd!==''||x.n.length)};
+ const e={id:editId||nid(),local:g('local').trim(),end:g('end').trim(),cid:g('cid').trim(),cond:g('cond').trim(),gestor:g('gestor'),fn,sv:svs[0],hi:g('hi'),hf:g('hf'),clima:document.querySelector('input[name=clima]:checked')?.value||'',per:g('per'),wd:g('wd'),nth:g('nth'),ini:g('ini'),fim:g('fim'),obs:g('obs').trim(),q:[rd(1),rd(2)].filter(x=>x.wd!==''||x.n.length)};
  const rec=e.per!='unico';let m='';
  if(!e.local)m='Informe o nome do lugar.';
  else if(!svs.length)m='Selecione ao menos um serviço.';
@@ -421,10 +422,10 @@ $('#sav').onclick=()=>{
 };
 
 // ====== CSV (separador ;) ======
-const H=['id','local','funcionarios','servico','hora_inicio','hora_fim','periodicidade','dia_semana','semana_do_mes','data_inicio','data_fim','observacao','confirmados','endereco','cidade','condominio','quinzenal','excecoes'];
+const H=['id','local','funcionarios','servico','hora_inicio','hora_fim','periodicidade','dia_semana','semana_do_mes','data_inicio','data_fim','observacao','confirmados','endereco','cidade','condominio','quinzenal','excecoes','gestor'];
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 $('#exp').onclick=async()=>{
- const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')).join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[]),(e.ex||[]).join('|')].map(q).join(';'));
+ const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')).join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[]),(e.ex||[]).join('|'),e.gestor||''].map(q).join(';'));
  const txt='\uFEFF'+[H.join(';'),...rows].join('\r\n'),fnm='servicos_'+ds(new Date())+'.csv';
  try{const dl=window.claude&&await claude.use('downloads');if(dl){await dl.save({filename:fnm,data:txt});return}}catch(x){return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=fnm;a.click();
@@ -440,7 +441,7 @@ $('#file').onchange=async ev=>{
  const f=ev.target.files[0];if(!f)return;const rows=parse(await f.text()).slice(1);ev.target.value='';
  if(!rows.length)return;
  let pul=0;
- rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})(),ex:c[17]?c[17].split('|'):[]};
+ rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})(),ex:c[17]?c[17].split('|'):[],gestor:c[18]||''};
   if(confl(e).length){pul++;return}const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');stp(e.id+'|'+dt,x=='x'?'x':1)})});
  R();toast('Importação concluída: '+(rows.length-pul)+' serviço(s)'+(pul?'; '+pul+' ignorado(s) por conflito de horário.':'.'));
 };
