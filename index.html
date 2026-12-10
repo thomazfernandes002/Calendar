@@ -11,10 +11,10 @@ dialog{background:var(--card);color:var(--tx);max-height:92vh;overflow:auto}
 .chk label,.wks label{display:inline-flex!important;gap:4px;align-items:center;margin:0 10px 3px 0!important;font-size:13px!important;color:var(--tx)!important}
 .flt{display:flex;flex-wrap:wrap;gap:6px;width:100%;align-items:center}.flt input,.flt select{padding:4px 6px;border:1px solid var(--bd2);border-radius:6px}
 .layout{display:flex;gap:10px;align-items:flex-start;padding:0 12px}#cal{flex:1;min-width:0;padding:10px 0}
-#side{max-height:calc(100vh - 140px);overflow:auto;width:290px;flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
+#side{max-height:calc(100vh - 140px);overflow:auto;width:var(--sw,290px);flex:none;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:10px}
 #side input{width:100%;padding:5px;border:1px solid var(--bd2);border-radius:6px;margin:6px 0}#side table{width:100%;border-collapse:collapse;font-size:13px}
 #side td{border-top:1px solid var(--bd);padding:4px 2px;vertical-align:top}#side td:first-child{font-weight:600;padding-right:6px}
-@media(max-width:900px){.layout{flex-direction:column}#side{width:100%;position:static;order:-1}}
+@media(max-width:900px){.layout{flex-direction:column}#side{width:100%;position:static;order:-1}#grip{display:none}}
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,select,input,textarea{font:inherit}
@@ -60,17 +60,37 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 .at{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.at th{text-align:left;font-size:11px}
 .at td,.at th{border-top:1px solid var(--bd);padding:3px 2px;vertical-align:top}.at tr[data-id]{cursor:pointer}
 .at td:last-child{font-weight:700;color:var(--red);white-space:nowrap}.at tr.late td{color:var(--red)}
- .team-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-top:8px}.teamtable{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.teamtable th,.teamtable td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left}.teamtable th{background:var(--hv);font-size:12px;white-space:nowrap}.teamtable td:not(:first-child){font-variant-numeric:tabular-nums}.teamtable tr:last-child td{border-bottom:0}.teamtable .over{color:#d64545;font-weight:700}.teamnote{font-size:12px;color:var(--mut);margin:8px 2px}.teamname{font-weight:600;white-space:nowrap}</style></head><body>
+ .team-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-top:8px}.teamtable{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.teamtable th,.teamtable td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left}.teamtable th{background:var(--hv);font-size:12px;white-space:nowrap}.teamtable td:not(:first-child){font-variant-numeric:tabular-nums}.teamtable tr:last-child td{border-bottom:0}.teamtable .over{color:#d64545;font-weight:700}.teamnote{font-size:12px;color:var(--mut);margin:8px 2px}.teamname{font-weight:600;white-space:nowrap}
+/* painel lateral: recolher e redimensionar */
+#grip{width:6px;flex:none;cursor:col-resize;position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);height:calc(100vh - 140px);margin:10px -4px 0;border-radius:3px;background:var(--bd);touch-action:none}#grip:hover,#grip.drag{background:#2563eb}
+.layout.nside #side,.layout.nside #grip{display:none}
+.rcheck[hidden],.gcheck[hidden]{display:none!important}
+.st.tr{background:#fde68a}
+/* impressão do dia (A4 retrato) */
+@page{size:A4 portrait;margin:12mm}
+#printarea{display:none}
+#printarea h1{font-size:18px;margin:0}#printarea .ps{font-size:12px;margin:2px 0 10px}
+#printarea .pg{margin-bottom:12px}#printarea .pgh{display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px;margin:0 0 3px;break-after:avoid}
+#printarea .pdt{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+#printarea table{width:100%;border-collapse:collapse;table-layout:fixed}#printarea thead{display:table-header-group}
+#printarea th,#printarea td{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+#printarea th{background:#eee;font-size:10px}#printarea tr{break-inside:avoid}#printarea .sm{font-size:10px;color:#444}
+@media print{
+ html,body{background:#fff!important}
+ body.printing>*:not(#printarea){display:none!important}
+ body.printing #printarea{display:block;color:#000;background:#fff;font:11px/1.35 system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
- <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button><span id="weather" class="weather" title="Condições atuais fornecidas pelo WeatherAPI">☁ Campinas-SP · clima carregando…</span>
+ <button id="pv">◀</button><span id="lbl"></span><button id="nx">▶</button><button id="hj">Hoje</button><span id="weather" class="weather" title="Condições atuais fornecidas pelo WeatherAPI">☁ Campinas-SP · clima carregando…</span><button id="tside" title="Mostrar ou ocultar o painel lateral">☰ Ocultar painel</button><button id="bpr" title="Imprimir o dia em A4 retrato ou salvar em PDF">🖨 Imprimir dia</button>
  <span class="sp"></span>
  <button class="pri" id="novo">+ Novo serviço</button><button id="bfn">👥 Funcionários</button><span id="who" class="mut" style="font-size:12px"></span><button id="bpw">🔑 Alterar senha</button><button id="sair">Sair</button><button id="exp">Exportar CSV</button><button id="imp">Importar CSV</button>
  <input type="file" id="file" accept=".csv" hidden>
  <div class="flt"><b>Filtrar:</b><select id="ffn"></select><select id="fsv"></select><input id="floc" placeholder="Nome do lugar"><input id="fcid" placeholder="Cidade"><input id="fcon" placeholder="Condomínio"><button id="fclr">Limpar</button></div>
 </header>
-<div class="layout"><div id="cal"></div>
-<aside id="side"><b>Horários livres</b><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00</div><div id="sb"></div>
+<div class="layout"><div id="cal"></div><div id="grip" title="Arraste para redimensionar · duplo clique para restaurar"></div>
+<aside id="side"><div style="display:flex;align-items:center"><b>Horários livres</b><button id="cside" style="margin-left:auto;padding:1px 8px" title="Ocultar painel">»</button></div><input type="date" id="sd"><div class="mut" style="font-size:12px">Expediente considerado: 08:00–18:00. Intervalos entre serviços contam como deslocamento (não aparecem como livres); só o tempo antes do primeiro e depois do último serviço do dia é livre.</div><div id="sb"></div>
 <div style="margin-top:14px;border-top:2px solid var(--bd);padding-top:8px"><b>⚠ Sem confirmação (24h)</b><div id="al"></div></div></aside></div>
 
 <dialog id="dlg">
@@ -104,6 +124,10 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <label>Repita a nova senha</label><input type="password" id="pw2" autocomplete="new-password">
  <div id="pwerr" style="color:#d64545;min-height:18px;margin-top:6px"></div>
  <div class="bt"><button id="pwc">Cancelar</button><button class="pri" id="pws">Salvar senha</button></div></dialog>
+<dialog id="dpr"><h3 style="margin:0 0 4px">Imprimir dia</h3><div class="mut" style="font-size:12px;margin-bottom:6px">Gera a programação do dia em folha A4, modo retrato. Na janela de impressão, escolha "Salvar como PDF" para obter o arquivo.</div>
+ <label>Data</label><input type="date" id="prd"><label>Funcionário</label><select id="prf"></select>
+ <div id="perr" style="color:#d64545;min-height:18px;margin-top:6px"></div><div class="bt"><button id="prc">Cancelar</button><button class="pri" id="prg">Imprimir / Salvar PDF</button></div></dialog>
+<div id="printarea"></div>
 <div id="toast"></div>
 <div id="login"><div class="lbox"><h2 style="margin:0 0 10px">Calendário de Serviços</h2>
  <input type="email" id="lem" placeholder="E-mail" autocomplete="username"><input type="password" id="lpw" placeholder="Senha" autocomplete="current-password">
@@ -226,10 +250,10 @@ function evHtml(s){
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
-  return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
+  return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
  }).join('');
 }
 const cell=(d,m)=>{const s=ds(d),out=!inR(d)||(m!==null&&d.getMonth()!=m),h=HOL[s];
@@ -306,6 +330,7 @@ $('#cal').onclick=e=>{
 $('#cal').onchange=e=>{
  if(!e.target.classList.contains('gcheck')&&!e.target.classList.contains('rcheck'))return;
  if(!canEdit)return;
+ if(!e.target.checked){R();return}   // depois de confirmado, só desfaz pelo ✕ (cancelar) e ↺ (reativar)
  const box=e.target,data=box.closest('.ev')?.dataset.d||box.closest('.blk')?.querySelector('.ev')?.dataset.d;
  const ids=box.classList.contains('gcheck')?(box.closest('.blk').dataset.ids||'').split(',').filter(Boolean):(box.closest('.ev').dataset.ids||'').split(',').filter(Boolean);
  if(!ids.length){box.checked=false;return}
@@ -459,10 +484,14 @@ function side(){
  $('#sb').innerHTML=FN.filter(x=>!FL.f||x.n==FL.f).map(x=>x.n).map(f=>{
   const b=L.filter(e=>e.fn.includes(f)).sort((x,y)=>x.hi.localeCompare(y.hi)),gp={};
   b.forEach(e=>{const k=e.hi+'|'+e.hf+'|'+e.local;(gp[k]=gp[k]||{e,sv:[]}).sv.push(e.sv)});
-  const G=Object.values(gp);let t=a,fr=[];
-  G.forEach(({e})=>{const x=mn(e.hi),y=mn(e.hf);if(x>t)fr.push([t,Math.min(x,z)]);t=Math.max(t,y)});if(t<z)fr.push([t,z]);fr=fr.filter(x=>x[1]>x[0]);
+  const G=Object.values(gp);let fr=[];
+  // Entre dois serviços o funcionário está em deslocamento: só conta como livre o tempo antes do primeiro e depois do último serviço do dia.
+  if(!G.length)fr=[[a,z]];
+  else{const ini=Math.min(...G.map(({e})=>mn(e.hi))),fim=Math.max(...G.map(({e})=>mn(e.hf)));
+   if(ini>a)fr.push([a,Math.min(ini,z)]);if(fim<z)fr.push([fim,z])}
+  fr=fr.filter(x=>x[1]>x[0]);
   let st;
-  if(s==TS){const c=G.find(({e})=>mn(e.hi)<=agora&&agora<mn(e.hf));st=c?`<span class="st on">Em serviço</span>`:`<span class="st off">Livre agora</span>`}
+  if(s==TS){const c=G.find(({e})=>mn(e.hi)<=agora&&agora<mn(e.hf)),tr=!c&&G.length&&agora>=Math.min(...G.map(({e})=>mn(e.hi)))&&agora<Math.max(...G.map(({e})=>mn(e.hf)));st=c?`<span class="st on">Em serviço</span>`:tr?`<span class="st tr">Em trânsito</span>`:`<span class="st off">Livre agora</span>`}
   else st=G.length?`<span class="st on">${G.length} serviço(s)</span>`:`<span class="st off">Sem serviço</span>`;
   const loc=e=>esc(e.local)+(e.cid?' ('+esc(e.cid)+')':'');
   return `<div class="fb"><b><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${st}</b>${G.map(({e,sv})=>`<div>${e.hi}–${e.hf} ${loc(e)} · ${esc(sv.join(', '))}</div>`).join('')}<div class="mut">${fr.length?'Livre: '+fr.map(x=>hm(x[0])+'–'+hm(x[1])).join(', '):'Sem horário livre'}</div></div>`}).join('')||'<div class="mut">Nenhum funcionário cadastrado.</div>';
@@ -506,5 +535,54 @@ $('#fl').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;
  const gone=FN.splice(+b.dataset.r,1)[0];SB.from('funcionarios').delete().eq('nome',gone.n).then(chk);buildFn();R()};
 $('#fl').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;FN[+i].c=e.target.value;SB.from('funcionarios').update({cor:FN[+i].c}).eq('nome',FN[+i].n).then(chk);R()};
 buildFn();
+
+// ====== Painel lateral: ocultar e redimensionar ======
+let SP={w:290,h:false};try{SP={...SP,...JSON.parse(localStorage.getItem('calside'))}}catch(e){}
+function applySide(){
+ document.documentElement.style.setProperty('--sw',SP.w+'px');document.querySelector('.layout').classList.toggle('nside',!!SP.h);
+ $('#tside').textContent=SP.h?'☰ Mostrar painel':'☰ Ocultar painel';
+ try{localStorage.setItem('calside',JSON.stringify(SP))}catch(e){}
+}
+$('#tside').onclick=$('#cside').onclick=()=>{SP.h=!SP.h;applySide()};
+$('#grip').onpointerdown=e=>{
+ e.preventDefault();const g=$('#grip'),x0=e.clientX,w0=SP.w;g.setPointerCapture(e.pointerId);g.classList.add('drag');
+ g.onpointermove=ev=>{SP.w=Math.round(Math.max(220,Math.min(640,innerWidth*.6,w0+x0-ev.clientX)));document.documentElement.style.setProperty('--sw',SP.w+'px')};
+ g.onpointerup=g.onpointercancel=()=>{g.onpointermove=g.onpointerup=g.onpointercancel=null;g.classList.remove('drag');applySide()};
+};
+$('#grip').ondblclick=()=>{SP.w=290;applySide()};
+applySide();
+
+// ====== Impressão do dia (A4 retrato / PDF) ======
+const DSL=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+function printHtml(s,fil){
+ const d=pd(s),hh=HOL[s],team=e=>(e.fn||[]).slice().sort((a,b)=>a.localeCompare(b,'pt-BR')).join('|');
+ const svn=v=>{const x=String(v||'');return x.startsWith('Outro:')?(x.slice(6).trim()||'Outro'):x};
+ const L=evs.filter(e=>occ(e,s)&&conf[e.id+'|'+s]!='x'&&(!fil||(e.fn||[]).includes(fil))).sort((a,b)=>a.hi.localeCompare(b.hi)||a.hf.localeCompare(b.hf)||a.local.localeCompare(b.local,'pt-BR')),G=new Map();
+ L.forEach(e=>{const k=team(e);if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
+ let total=0;
+ const blocos=[...G.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([k,g])=>{
+  const nomes=(g[0].fn||[]).slice().sort((a,b)=>a.localeCompare(b,'pt-BR')),slots=new Map();
+  g.forEach(e=>{const key=[e.local.trim().toLowerCase(),e.hi,e.hf].join('|');if(!slots.has(key))slots.set(key,[]);slots.get(key).push(e)});
+  const rows=[...slots.values()].map(sl=>{total++;
+   const e=sl[0],sv=[...new Set(sl.map(x=>svn(x.sv)))].join(', '),ok=sl.every(x=>conf[x.id+'|'+s]===1);
+   const ends=[e.end,e.cid,e.cond&&('Cond.: '+e.cond)].filter(Boolean).map(esc).join(' · ');
+   const obs=[...new Set(sl.map(x=>x.obs).filter(Boolean))].map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
+   const clima=[...new Set(sl.map(x=>x.clima).filter(Boolean))].join(', ');
+   return `<tr><td><b>${e.hi}–${e.hf}</b></td><td><b>${esc(e.local)}</b>${ends?`<br><span class="sm">${ends}</span>`:''}</td><td>${esc(sv)}</td><td>${obs}${clima?`${obs?'<br>':''}<span class="sm">Condição: ${esc(clima)}</span>`:''}</td><td>${ok?'Confirmado':'Pendente'}</td></tr>`}).join('');
+  return `<div class="pg"><div class="pgh">${nomes.map(n=>`<i class="pdt" style="background:${fc(n)}"></i>`).join('')}${nomes.length?nomes.map(esc).join(' + '):'Sem funcionário atribuído'}</div><table><colgroup><col style="width:13%"><col style="width:33%"><col style="width:21%"><col style="width:22%"><col style="width:11%"></colgroup><thead><tr><th>Horário</th><th>Local</th><th>Serviço(s)</th><th>Observações</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ }).join('');
+ return `<h1>Programação do dia</h1><div class="ps"><b>${DSL[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}</b>${hh?' · Feriado: '+esc(hh):''}${fil?' · '+esc(fil):''} · ${total} serviço(s)</div>${blocos||'<p>Nenhum serviço programado para este dia.</p>'}<div class="sm" style="margin-top:8px">Impresso em ${new Date().toLocaleString('pt-BR')}</div>`;
+}
+$('#bpr').onclick=()=>{
+ $('#prd').value=ds(cur);$('#prf').innerHTML='<option value="">Todos os funcionários</option>'+FN.map(x=>`<option>${esc(x.n)}</option>`).join('');
+ $('#prf').value=FN.some(x=>x.n==$('#ffn').value)?$('#ffn').value:'';$('#perr').textContent='';$('#dpr').showModal();
+};
+$('#prc').onclick=()=>$('#dpr').close();
+$('#prg').onclick=()=>{
+ const s=$('#prd').value;if(!s){$('#perr').textContent='Escolha a data.';return}
+ $('#printarea').innerHTML=printHtml(s,$('#prf').value);$('#dpr').close();
+ document.body.classList.add('printing');setTimeout(()=>window.print(),150);
+};
+window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('#printarea').innerHTML=''});
 boot();
 </script></body></html>
