@@ -48,7 +48,7 @@ dialog input[type=text],dialog input[type=date],dialog input[type=time],dialog s
 .gh{font-size:12px;font-weight:600;padding:2px 4px;background:rgba(127,127,127,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 4px 0 0;display:flex;align-items:center;gap:3px}.gdone{margin-left:auto;display:flex;align-items:center;flex:none}.gcheck{margin:0;cursor:pointer}
 .dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;flex:none}
 .xb{border:0;background:none!important;padding:0 3px;cursor:pointer;color:var(--tx);flex:none;margin-left:auto}
-.ev.cx{background:#e5e7eb;color:#6b7280}.cx span,.cancelled{text-decoration:line-through;opacity:.7}.ev.ok{background:var(--okbg)}.ev.no{background:var(--nobg)}.rcheck{margin:0 3px 0 0;flex:none}.ev input{cursor:pointer}
+.ev.cx{background:#e5e7eb;color:#6b7280}.cx span,.cancelled{text-decoration:line-through;opacity:.7}.ev.ok{background:var(--okbg)}.ev.no{background:var(--nobg)}.ev.nc{background:var(--ncbg)!important;color:var(--tx);font-weight:600}.rcheck{margin:0 3px 0 0;flex:none}.ev input{cursor:pointer}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:20}
 .frow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}.frow span{flex:1}.frow input{width:36px;height:28px;padding:0}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50}
@@ -130,6 +130,7 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  <label>2ª seleção (opcional)</label><div class="r2"><select id="q2wd"></select><div class="wks" id="q2n"></div></div></div>
  <div class="r2"><div><label id="lini">Data *</label><input type="date" id="ini"></div><div class="rec" id="fimbox"><label>Data de fim *</label><input type="date" id="fim"></div></div>
  <label>Condição do serviço</label><div class="chk" id="climabox"><label><input type="radio" name="clima" value="Sol"> Sol</label><label><input type="radio" name="clima" value="Chuva"> Chuva</label></div>
+ <div id="ncbox" style="display:none;margin:8px 0"><label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--tx);cursor:pointer"><input type="checkbox" id="ncform" style="width:16px;height:16px;margin:0"> Não concluído</label></div>
  <label>Observação (opcional, ex.: link do Igeo)</label><textarea id="obs" rows="2"></textarea><a id="lk" target="_blank" rel="noopener" hidden>Abrir link</a>
  <div id="dupbox" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:8px"><label>Data para a cópia</label><input type="date" id="dupdate"><button type="button" id="dupgo" class="pri" style="margin-top:6px">Criar cópia</button></div>
  <div id="err"></div>
@@ -270,11 +271,8 @@ function evHtml(s){
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   const servicosHtml=slot.map(e=>{
-    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=canEdit&&s<TS&&conf[e.id+'|'+s]!='x';
-    return `<span class="svc${nc?' nc':''}"><span>${esc(siglaServico(e.sv))}</span>${mostrarNC?`<label class="ncl${nc?' on':''}"><input class="nccheck" type="checkbox" data-id="${e.id}" data-d="${s}" ${nc?'checked':''} ${canEdit?'':'disabled'}>Não concluído</label>`:''}</span>`;
-   }).join(' ');
-   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${servicosHtml}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+   const nc=ids.some(x=>conf['nc|'+x+'|'+s]===1);
+   return `<div class="ev ${cx?'cx':nc?'nc':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}">${esc(siglaServico(e.sv))}</span>`).join(', ')}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
   return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
@@ -352,8 +350,6 @@ $('#cal').onclick=e=>{
  const d=e.target.closest('[data-d]');if(canEdit&&d&&!d.classList.contains('out'))openM(null,d.dataset.d);
 };
 $('#cal').onchange=e=>{
- if(e.target.classList.contains('nccheck')){const bx=e.target;if(!canEdit){R();return}
-  const id=bx.dataset.id;if(id)stp('nc|'+id+'|'+bx.dataset.d,bx.checked?1:null);R();return}
  if(!e.target.classList.contains('gcheck')&&!e.target.classList.contains('rcheck'))return;
  if(!canEdit)return;
  if(!e.target.checked){R();return}   // depois de confirmado, só desfaz pelo ✕ (cancelar) e ↺ (reativar)
@@ -393,7 +389,7 @@ function openM0(id,d){
  $('#fn').innerHTML=`<details class="picklist"><summary>Selecionar funcionários</summary><div class="pickitems">${[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('')}</div></details>`;rstDel();
  const outros=servicosGrupo.filter(v=>String(v).startsWith('Outro:'));document.querySelectorAll('#svs input').forEach(c=>c.checked=servicosGrupo.some(v=>c.value=='Outro'?String(v).startsWith('Outro:'):v==c.value));$('#outroserv').value=outros.length?String(outros[0]).slice(6).trim():'';toggleOutro();
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
- $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
+ $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';$('#ncbox').style.display='none';$('#ncform').checked=false;tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
 }
 let ORIG=null,EDATE='',GRUPO_EDIT=[];
 function openM(id,d){
@@ -401,6 +397,7 @@ function openM(id,d){
  $('#scopebox').style.display=ORIG&&ORIG.per!='unico'?'':'none';
  document.querySelector('input[name=scope][value=all]').checked=true;
  $('#sdt').textContent=d.split('-').reverse().join('/');$('#per').disabled=!canEdit;
+ const ncVis=!!ORIG&&d<TS&&GRUPO_EDIT.some(x=>conf[x.id+'|'+d]!='x');$('#ncbox').style.display=ncVis?'':'none';$('#ncform').checked=ncVis&&GRUPO_EDIT.some(x=>conf['nc|'+x.id+'|'+d]===1);$('#ncform').disabled=!canEdit;
  $('#duplicate').style.display=ORIG&&canEdit?'':'none';$('#dupbox').style.display='none';$('#dupdate').value='';
 }
 document.querySelectorAll('input[name=scope]').forEach(r=>r.onchange=()=>{
@@ -446,6 +443,7 @@ $('#sav').onclick=()=>{
   });
   antigos.slice(svs.length).forEach(base=>{evs=evs.filter(x=>x.id!=base.id);rmEv(base.id);Object.keys(conf).filter(k=>k.startsWith(base.id+'|')||k.startsWith('nc|'+base.id+'|')).forEach(k=>delete conf[k])});
  }
+ if(ORIG&&EDATE<TS){const ncTargets=evs.filter(x=>occ(x,EDATE)&&sameServiceGroup(x,e));ncTargets.forEach(x=>stp('nc|'+x.id+'|'+EDATE,$('#ncform').checked?1:null));}
  $('#dlg').close();R();
 };
 
