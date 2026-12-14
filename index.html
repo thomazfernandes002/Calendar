@@ -80,6 +80,12 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
  body.printing>*:not(#printarea){display:none!important}
  body.printing #printarea{display:block;color:#000;background:#fff;font:11px/1.35 system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* serviço não concluído (a partir do dia seguinte) */
+:root{--ncbg:#fdba74}@media(prefers-color-scheme:dark){:root{--ncbg:#c2410c}}
+.ev.nc{background:var(--ncbg)}
+.ncl{display:flex;align-items:center;gap:4px;font-size:11px;padding:0 4px 1px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.ncl input{margin:0;cursor:pointer}.ncl.on{background:var(--ncbg);color:var(--tx);font-weight:600;border-radius:0 0 4px 0}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
@@ -157,7 +163,7 @@ const ckid=k=>k.replace('|','_'),er=x=>toast('Erro: '+((x&&x.message)||x));
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4000)}
 const chk=r=>{if(r&&r.error){er(r.error);loadAll().catch(er)}};
 const putEv=e=>SB.from('servicos').upsert({id:e.id,data:e}).then(chk);
-const rmEv=id=>{SB.from('servicos').delete().eq('id',id).then(chk);SB.from('checks').delete().like('k',id+'|%').then(chk)};
+const rmEv=id=>{SB.from('servicos').delete().eq('id',id).then(chk);SB.from('checks').delete().like('k',id+'|%').then(chk);SB.from('checks').delete().like('k','nc|'+id+'|%').then(chk)};
 const stp=(k,v)=>{v==null?delete conf[k]:conf[k]=v;(v==null?SB.from('checks').delete().eq('id',ckid(k)):SB.from('checks').upsert({id:ckid(k),k,v:v==1?'ok':'x'})).then(chk)};
 async function all(t,c){let o=[],i=0;for(;;){const r=await SB.from(t).select(c).range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)return o;i+=1000}}
 async function loadAll(){
@@ -251,7 +257,9 @@ function evHtml(s){
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
+   const ncOn=ids.length>0&&ids.every(i=>conf['nc|'+i+'|'+s]===1),
+    ncBox=ids.length&&s<ds(new Date())&&(canEdit||ncOn)?`<label class="ncl${ncOn?' on':''}"><input class="nccheck" type="checkbox" data-d="${s}" data-ids="${ids.join(',')}" ${ncOn?'checked':''} ${canEdit?'':'disabled'}> Não concluído</label>`:'';
+   return `<div class="ev ${cx?'cx':ncOn?'nc':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>${ncBox}`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
   return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
@@ -329,6 +337,8 @@ $('#cal').onclick=e=>{
  const d=e.target.closest('[data-d]');if(canEdit&&d&&!d.classList.contains('out'))openM(null,d.dataset.d);
 };
 $('#cal').onchange=e=>{
+ if(e.target.classList.contains('nccheck')){const bx=e.target;if(!canEdit){R();return}
+  (bx.dataset.ids||'').split(',').filter(Boolean).forEach(id=>stp('nc|'+id+'|'+bx.dataset.d,bx.checked?1:null));R();return}
  if(!e.target.classList.contains('gcheck')&&!e.target.classList.contains('rcheck'))return;
  if(!canEdit)return;
  if(!e.target.checked){R();return}   // depois de confirmado, só desfaz pelo ✕ (cancelar) e ↺ (reativar)
@@ -386,7 +396,7 @@ $('#duplicate').onclick=()=>{if(!ORIG||!canEdit)return;$('#dupdate').value=EDATE
 $('#dupgo').onclick=()=>{if(!ORIG||!canEdit)return;const d=$('#dupdate').value;if(!d){$('#err').textContent='Escolha a data para a cópia.';return}const x={...ORIG,id:nid(),per:'unico',ini:d,fim:d,wd:'',nth:'',q:[],ex:[]};const cf=confl(x);if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}evs.push(x);putEv(x);$('#dlg').close();R();toast('Serviço duplicado para '+d.split('-').reverse().join('/')+'.');};
 function rstDel(){const b=$('#del');b.dataset.c='';b.textContent='Excluir';b.style.background='';b.style.color='#d64545'}
 $('#del').onclick=()=>{const b=$('#del');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';b.style.background='#d64545';b.style.color='#fff';setTimeout(rstDel,4000);return}
- evs.splice(evs.findIndex(x=>x.id==editId),1);rmEv(editId);Object.keys(conf).forEach(k=>{if(k.startsWith(editId+'|'))delete conf[k]});$('#dlg').close();R()};
+ evs.splice(evs.findIndex(x=>x.id==editId),1);rmEv(editId);Object.keys(conf).forEach(k=>{if(k.startsWith(editId+'|')||k.startsWith('nc|'+editId+'|'))delete conf[k]});$('#dlg').close();R()};
 $('#sav').onclick=()=>{
  const g=i=>$('#'+i).value,fn=[...document.querySelectorAll('#fn input:checked')].map(x=>x.value),svs=[...document.querySelectorAll('#svs input:checked')].map(x=>x.value).map(v=>v=='Outro'?'Outro: '+g('outroserv').trim():v);
  const rd=n=>({wd:g('q'+n+'wd'),n:[...document.querySelectorAll('#q'+n+'n input:checked')].map(x=>x.value)});
@@ -408,7 +418,7 @@ $('#sav').onclick=()=>{
  const cf=confl(one?{...e,id:'novo'}:e);if(one)ORIG.ex=bak;
  if(cf.length){$('#err').textContent='Conflito de horário: '+cf.join(' | ');return}
  if(one){
-  GRUPO_EDIT.forEach(base=>{const k=base.id+'|'+EDATE;if(conf[k]!=null)stp(k,null);base.ex=[...(base.ex||[]),EDATE];putEv(base)});
+  GRUPO_EDIT.forEach(base=>{const k=base.id+'|'+EDATE,k2='nc|'+k;if(conf[k]!=null)stp(k,null);if(conf[k2]!=null)stp(k2,null);base.ex=[...(base.ex||[]),EDATE];putEv(base)});
   svs.forEach(v=>{const x={...e,sv:v,id:nid(),per:'unico',wd:'',nth:'',q:[],fim:e.ini,ex:[]};evs.push(x);putEv(x)});
  }else{
   const antigos=GRUPO_EDIT.length?GRUPO_EDIT:(ORIG?[ORIG]:[]);
@@ -416,7 +426,7 @@ $('#sav').onclick=()=>{
    const base=antigos[i],x={...e,sv:v,id:base?base.id:(i? nid():e.id),ex:base?(base.ex||[]):(e.ex||[])};
    const j=evs.findIndex(y=>y.id==x.id);j<0?evs.push(x):evs[j]=x;putEv(x);
   });
-  antigos.slice(svs.length).forEach(base=>{evs=evs.filter(x=>x.id!=base.id);rmEv(base.id);Object.keys(conf).filter(k=>k.startsWith(base.id+'|')).forEach(k=>delete conf[k])});
+  antigos.slice(svs.length).forEach(base=>{evs=evs.filter(x=>x.id!=base.id);rmEv(base.id);Object.keys(conf).filter(k=>k.startsWith(base.id+'|')||k.startsWith('nc|'+base.id+'|')).forEach(k=>delete conf[k])});
  }
  $('#dlg').close();R();
 };
@@ -425,7 +435,7 @@ $('#sav').onclick=()=>{
 const H=['id','local','funcionarios','servico','hora_inicio','hora_fim','periodicidade','dia_semana','semana_do_mes','data_inicio','data_fim','observacao','confirmados','endereco','cidade','condominio','quinzenal','excecoes','gestor'];
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 $('#exp').onclick=async()=>{
- const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')).join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[]),(e.ex||[]).join('|'),e.gestor||''].map(q).join(';'));
+ const rows=evs.map(e=>[e.id,e.local,e.fn.join('|'),e.sv,e.hi,e.hf,e.per,e.wd,e.nth,e.ini,e.fim,e.obs,[...Object.keys(conf).filter(k=>k.startsWith(e.id+'|')).map(k=>k.split('|')[1]+(conf[k]=='x'?':x':'')),...Object.keys(conf).filter(k=>k.startsWith('nc|'+e.id+'|')).map(k=>k.split('|')[2]+':nc')].join('|'),e.end||'',e.cid||'',e.cond||'',JSON.stringify(e.q||[]),(e.ex||[]).join('|'),e.gestor||''].map(q).join(';'));
  const txt='\uFEFF'+[H.join(';'),...rows].join('\r\n'),fnm='servicos_'+ds(new Date())+'.csv';
  try{const dl=window.claude&&await claude.use('downloads');if(dl){await dl.save({filename:fnm,data:txt});return}}catch(x){return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=fnm;a.click();
@@ -442,7 +452,7 @@ $('#file').onchange=async ev=>{
  if(!rows.length)return;
  let pul=0;
  rows.forEach(c=>{const e={id:c[0]||nid(),local:c[1],fn:c[2]?c[2].split('|'):[],sv:c[3],hi:c[4],hf:c[5],per:c[6]||'unico',wd:c[7]||'',nth:c[8]||'',ini:c[9],fim:c[10]||c[9],obs:c[11]||'',end:c[13]||'',cid:c[14]||'',cond:c[15]||'',q:(()=>{try{return JSON.parse(c[16]||'[]')}catch(x){return[]}})(),ex:c[17]?c[17].split('|'):[],gestor:c[18]||''};
-  if(confl(e).length){pul++;return}const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');stp(e.id+'|'+dt,x=='x'?'x':1)})});
+  if(confl(e).length){pul++;return}const i=evs.findIndex(x=>x.id==e.id);i<0?evs.push(e):evs[i]=e;putEv(e);(c[12]||'').split('|').filter(Boolean).forEach(d=>{const[dt,x]=d.split(':');x=='nc'?stp('nc|'+e.id+'|'+dt,1):stp(e.id+'|'+dt,x=='x'?'x':1)})});
  R();toast('Importação concluída: '+(rows.length-pul)+' serviço(s)'+(pul?'; '+pul+' ignorado(s) por conflito de horário.':'.'));
 };
 
@@ -569,7 +579,7 @@ function printHtml(s,fil){
    const ends=[e.end,e.cid,e.cond&&('Cond.: '+e.cond)].filter(Boolean).map(esc).join(' · ');
    const obs=[...new Set(sl.map(x=>x.obs).filter(Boolean))].map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
    const clima=[...new Set(sl.map(x=>x.clima).filter(Boolean))].join(', ');
-   return `<tr><td><b>${e.hi}–${e.hf}</b></td><td>${esc(e.gestor||'—')}</td><td><b>${esc(e.local)}</b>${ends?`<br><span class="sm">${ends}</span>`:''}</td><td>${esc(sv)}</td><td>${obs}${clima?`${obs?'<br>':''}<span class="sm">Condição: ${esc(clima)}</span>`:''}</td><td>${ok?'Confirmado':'Pendente'}</td></tr>`}).join('');
+   return `<tr><td><b>${e.hi}–${e.hf}</b></td><td>${esc(e.gestor||'—')}</td><td><b>${esc(e.local)}</b>${ends?`<br><span class="sm">${ends}</span>`:''}</td><td>${esc(sv)}</td><td>${obs}${clima?`${obs?'<br>':''}<span class="sm">Condição: ${esc(clima)}</span>`:''}</td><td>${sl.every(x=>conf['nc|'+x.id+'|'+s]===1)?'Não concluído':ok?'Confirmado':'Pendente'}</td></tr>`}).join('');
   return `<div class="pg"><div class="pgh">${nomes.map(n=>`<i class="pdt" style="background:${fc(n)}"></i>`).join('')}${nomes.length?nomes.map(esc).join(' + '):'Sem funcionário atribuído'}</div><table><colgroup><col style="width:12%"><col style="width:9%"><col style="width:29%"><col style="width:18%"><col style="width:21%"><col style="width:11%"></colgroup><thead><tr><th>Horário</th><th>Gestor</th><th>Local</th><th>Serviço(s)</th><th>Observações</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }).join('');
  return `<h1>Programação do dia</h1><div class="ps"><b>${DSL[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}</b>${hh?' · Feriado: '+esc(hh):''}${fil?' · '+esc(fil):''} · ${total} serviço(s)</div>${blocos||'<p>Nenhum serviço programado para este dia.</p>'}<div class="sm" style="margin-top:8px">Impresso em ${new Date().toLocaleString('pt-BR')}</div>`;
