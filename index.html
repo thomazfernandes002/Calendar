@@ -271,7 +271,7 @@ function evHtml(s){
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
    const servicosHtml=slot.map(e=>{
-    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=canEdit||nc;
+    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=canEdit&&s<TS&&conf[e.id+'|'+s]!='x';
     return `<span class="svc${nc?' nc':''}"><span>${esc(siglaServico(e.sv))}</span>${mostrarNC?`<label class="ncl${nc?' on':''}"><input class="nccheck" type="checkbox" data-id="${e.id}" data-d="${s}" ${nc?'checked':''} ${canEdit?'':'disabled'}>Não concluído</label>`:''}</span>`;
    }).join(' ');
    return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${servicosHtml}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
