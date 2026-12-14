@@ -83,9 +83,10 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 
 /* serviço não concluído (a partir do dia seguinte) */
 :root{--ncbg:#fdba74}@media(prefers-color-scheme:dark){:root{--ncbg:#c2410c}}
-.ev.nc{background:var(--ncbg)}
-.ncl{display:flex;align-items:center;gap:4px;font-size:11px;padding:0 4px 1px;color:var(--mut);cursor:pointer;white-space:nowrap}
-.ncl input{margin:0;cursor:pointer}.ncl.on{background:var(--ncbg);color:var(--tx);font-weight:600;border-radius:0 0 4px 0}
+.svc{display:inline-flex;align-items:center;gap:4px;padding:1px 4px;border-radius:4px;white-space:nowrap}
+.svc.nc{background:var(--ncbg);color:var(--tx);font-weight:600}
+.ncl{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:0 2px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.ncl input{margin:0;cursor:pointer}.ncl.on{color:var(--tx);font-weight:700}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
@@ -257,9 +258,11 @@ function evHtml(s){
    const ativos=slot.filter(e=>conf[e.id+'|'+s]!='x'),ids=ativos.map(e=>e.id),todos=slot.map(e=>e.id);allIds.push(...ids);
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
-   const ncOn=ids.length>0&&ids.every(i=>conf['nc|'+i+'|'+s]===1),
-    ncBox=ids.length&&s<ds(new Date())&&(canEdit||ncOn)?`<label class="ncl${ncOn?' on':''}"><input class="nccheck" type="checkbox" data-d="${s}" data-ids="${ids.join(',')}" ${ncOn?'checked':''} ${canEdit?'':'disabled'}> Não concluído</label>`:'';
-   return `<div class="ev ${cx?'cx':ncOn?'nc':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${services}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>${ncBox}`;
+   const servicosHtml=slot.map(e=>{
+    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=s<ds(new Date())&&(canEdit||nc);
+    return `<span class="svc${nc?' nc':''}"><span>${esc(siglaServico(e.sv))}</span>${mostrarNC?`<label class="ncl${nc?' on':''}"><input class="nccheck" type="checkbox" data-id="${e.id}" data-d="${s}" ${nc?'checked':''} ${canEdit?'':'disabled'}>Não concluído</label>`:''}</span>`;
+   }).join(' ');
+   return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${servicosHtml}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
   }).join('');
   const ativos=allIds,ok=ativos.length>0&&ativos.every(id=>conf[id+'|'+s]===1);
   return `<div class="blk" data-ids="${ativos.join(',')}" style="border-left:0;background:linear-gradient(180deg,${faixa}) left/8px 100% no-repeat;padding-left:8px"><div class="gh">${dots(nomes)}${nome}<label class="gdone"><input class="gcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ativos.length?'disabled':''} title="Confirmar todos os horários deste grupo"></label></div>${linhas}</div>`;
@@ -338,7 +341,7 @@ $('#cal').onclick=e=>{
 };
 $('#cal').onchange=e=>{
  if(e.target.classList.contains('nccheck')){const bx=e.target;if(!canEdit){R();return}
-  (bx.dataset.ids||'').split(',').filter(Boolean).forEach(id=>stp('nc|'+id+'|'+bx.dataset.d,bx.checked?1:null));R();return}
+  const id=bx.dataset.id;if(id)stp('nc|'+id+'|'+bx.dataset.d,bx.checked?1:null);R();return}
  if(!e.target.classList.contains('gcheck')&&!e.target.classList.contains('rcheck'))return;
  if(!canEdit)return;
  if(!e.target.checked){R();return}   // depois de confirmado, só desfaz pelo ✕ (cancelar) e ↺ (reativar)
