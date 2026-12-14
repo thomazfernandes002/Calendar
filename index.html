@@ -86,7 +86,19 @@ dialog input[type=password]{width:100%;padding:6px;border:1px solid var(--bd2);b
 .svc{display:inline-flex;align-items:center;gap:4px;padding:1px 4px;border-radius:4px;white-space:nowrap}
 .svc.nc{background:var(--ncbg);color:var(--tx);font-weight:600}
 .ncl{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:0 2px;color:var(--mut);cursor:pointer;white-space:nowrap}
-.ncl input{margin:0;cursor:pointer}.ncl.on{color:var(--tx);font-weight:700}
+.ncl input[type=checkbox]{display:inline-block!important;appearance:auto!important;opacity:1!important;position:static!important;width:13px!important;height:13px!important;margin:0!important;flex:none;cursor:pointer}
+.ncl.on{color:var(--tx);font-weight:700}
+.picklist{position:relative;border:1px solid var(--bd2);border-radius:6px;background:var(--card);padding:0 8px;margin:3px 0 8px}
+.picklist>summary{cursor:pointer;list-style:none;padding:7px 2px;font-size:14px;color:var(--tx)}
+.picklist>summary::-webkit-details-marker{display:none}
+.picklist>summary:after{content:'▾';float:right;color:var(--mut)}
+.picklist[open]>summary:after{content:'▴'}
+.picklist .pickitems{max-height:180px;overflow:auto;border-top:1px solid var(--bd);padding:6px 2px}
+.picklist label{display:flex!important;align-items:center;gap:7px;margin:3px 0!important;color:var(--tx)!important;font-size:13px!important}
+.picklist input[type=checkbox]{width:15px;height:15px;margin:0;flex:none}
+.picklist .sublist{margin:4px 0 4px 20px;border-left:2px solid var(--bd);padding-left:9px}
+.picklist .sublist summary{font-size:13px;font-weight:600;cursor:pointer;padding:3px 0}
+#fn .pickitems{max-height:160px}
 </style></head><body>
 <header>
  <div class="seg"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="equipe">Equipe</button></div>
@@ -259,7 +271,7 @@ function evHtml(s){
    const ok=ids.length>0&&ids.every(id=>conf[id+'|'+s]===1),cx=ids.length===0,local=slot[0].local,services=slot.map(e=>`<span class="${conf[e.id+'|'+s]=='x'?'cancelled':''}" title="${tip(e)}">${esc(siglaServico(e.sv))}</span>`).join(', ');
    const conflitos=slot.some(dup),id=slot[0].id;
    const servicosHtml=slot.map(e=>{
-    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=s<ds(new Date())&&(canEdit||nc);
+    const nc=conf['nc|'+e.id+'|'+s]===1,mostrarNC=canEdit||nc;
     return `<span class="svc${nc?' nc':''}"><span>${esc(siglaServico(e.sv))}</span>${mostrarNC?`<label class="ncl${nc?' on':''}"><input class="nccheck" type="checkbox" data-id="${e.id}" data-d="${s}" ${nc?'checked':''} ${canEdit?'':'disabled'}>Não concluído</label>`:''}</span>`;
    }).join(' ');
    return `<div class="ev ${cx?'cx':ok?'ok':'no'}" data-id="${id}" data-d="${s}" data-ids="${ids.join(',')}" data-allids="${todos.join(',')}" title="${conflitos?'CONFLITO: funcionário em dois serviços ao mesmo tempo | ':''}${tip(slot[0])}"><input class="rcheck" type="checkbox" ${ok?'checked hidden':''} ${!canEdit||!ids.length?'disabled':''} title="Confirmar este horário"><span>${conflitos?'⚠ ':''}${slot[0].hi} · ${slot[0].gestor?esc(slot[0].gestor)+' · ':''}${esc(local)} · ${servicosHtml}</span><button class="xb" title="Cancelar ou reativar serviços deste horário">${cx?'↺':'✕'}</button></div>`;
@@ -354,7 +366,10 @@ $('#cal').onchange=e=>{
 // ====== Caixa de cadastro ======
 const opt=a=>a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('');
 const WK=[['1','1ª'],['2','2ª'],['3','3ª'],['4','4ª'],['u','Última']];
-$('#svs').innerHTML=SERV.filter(x=>!['Descupinização','Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos'].includes(x)).map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')+'<div style="margin-top:5px"><b style="font-size:13px">Descupinização — modalidade</b><div class="chk" style="padding-left:10px">'+['Solo','Madeira Seca','Dutos'].map(x=>`<label><input type="checkbox" value="Descupinização - ${x}">${x}</label>`).join('')+'</div></div>';
+const servicosSimples=SERV.filter(x=>!['Descupinização','Descupinização - Solo','Descupinização - Madeira Seca','Descupinização - Dutos'].includes(x));
+$('#svs').innerHTML=`<details class="picklist"><summary>Selecionar serviços</summary><div class="pickitems">${servicosSimples.map(x=>`<label><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('')}
+ <details class="sublist"><summary>Descupinização — escolher tipo</summary>${['Solo','Madeira Seca','Dutos'].map(x=>`<label><input type="checkbox" value="Descupinização - ${x}">${x}</label>`).join('')}</details>
+ </div></details>`;
 $('#fsv').innerHTML='<option value="">Todos os serviços</option>'+opt(SERV);
 function toggleOutro(){const on=[...document.querySelectorAll('#svs input:checked')].some(c=>c.value=='Outro');$('#outrobox').style.display=on?'':'none';if(!on)$('#outroserv').value=''}
 $('#svs').onchange=toggleOutro;
@@ -375,7 +390,7 @@ function openM0(id,d){
  $('#local').value=e.local;$('#end').value=e.end||'';$('#cid').value=e.cid||'';$('#cond').value=e.cond||'';$('#gestor').value=e.gestor||'';
  $('#hi').value=e.hi;$('#hf').value=e.hf;$('#per').value=e.per;document.querySelectorAll('input[name=clima]').forEach(x=>x.checked=x.value==(e.clima||''));
  $('#wd').value=e.wd;$('#nth').value=e.nth;$('#ini').value=e.ini;$('#fim').value=e.per=='unico'?'':e.fim;$('#obs').value=e.obs;
- $('#fn').innerHTML=[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('');rstDel();
+ $('#fn').innerHTML=`<details class="picklist"><summary>Selecionar funcionários</summary><div class="pickitems">${[...new Set([...FN.map(x=>x.n),...e.fn])].map(f=>`<label><input type="checkbox" value="${esc(f)}" ${e.fn.includes(f)?'checked':''}><i class="dt" style="background:${fc(f)}"></i>${esc(f)}${FN.some(x=>x.n==f)?'':' (removido)'}</label>`).join('')}</div></details>`;rstDel();
  const outros=servicosGrupo.filter(v=>String(v).startsWith('Outro:'));document.querySelectorAll('#svs input').forEach(c=>c.checked=servicosGrupo.some(v=>c.value=='Outro'?String(v).startsWith('Outro:'):v==c.value));$('#outroserv').value=outros.length?String(outros[0]).slice(6).trim():'';toggleOutro();
  [1,2].forEach(n=>{const x=(e.q||[])[n-1]||{wd:'',n:[]};$('#q'+n+'wd').value=x.wd;document.querySelectorAll('#q'+n+'n input').forEach(c=>c.checked=x.n.includes(c.value))});
  $('#err').textContent='';$('#del').style.display=id&&isAdmin?'':'none';tog();$('#obs').oninput();document.querySelectorAll('#dlg input,#dlg select,#dlg textarea').forEach(x=>x.disabled=!canEdit);$('#sav').style.display=canEdit?'':'none';$('#dlg').showModal();
