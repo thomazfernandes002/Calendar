@@ -420,6 +420,7 @@ $('#sav').onclick=()=>{
  if(!e.local)m='Informe o nome do lugar.';
  else if(!svs.length)m='Selecione ao menos um serviço.';
  else if(svs.some(v=>v=='Outro: '||v=='Outro:'))m='Descreva o outro serviço.';
+ else if($('#ncform').checked&&!e.obs)m='A observação é obrigatória quando o serviço está marcado como não concluído.';
   else if(!e.hi||!e.hf||e.hf<=e.hi)m='Horário inválido: o fim deve ser depois do início.';
  else if(!e.ini)m='Informe a data.';
  else if(rec&&(!e.fim||e.fim<e.ini))m='Informe a data de fim (igual ou depois do início).';
